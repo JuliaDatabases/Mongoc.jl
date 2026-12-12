@@ -83,3 +83,39 @@ Mongoc.delete_one(collection, selector)
 # deletes all elements in a collection
 Mongoc.delete_many(collection, Mongoc.BSON()) # equivalent to `empty!(collection)`
 ```
+
+## Base collection interface
+
+The following `Base` methods are available for collections:
+
+| Method | MongoDB operation | Notes |
+| --- | --- | --- |
+| `push!(collection, document; options=nothing)` | `insert_one` | Inserts one `BSON` document. |
+| `append!(collection, documents; bulk_options=nothing, insert_options=nothing)` | `insert_many` | Accepts a `Vector{BSON}`. |
+| `length(collection[, filter]; options=nothing)` | `count_documents` | Counts matching documents; the default filter is empty. |
+| `isempty(collection[, filter]; options=nothing)` | `count_documents` | Returns whether the filter matches no documents. |
+| `empty!(collection)` | `delete_many` | Deletes every document in the collection. |
+| `for doc in collection` | `find` | Iterates over all documents using a cursor. |
+| `collect(collection[, filter])` | `find` + iteration | Returns a `Vector{BSON}` of matching documents. |
+
+For example:
+
+```julia
+filter = Mongoc.BSON("delete" => true)
+
+length(collection, filter)
+isempty(collection, filter)
+docs_to_delete = collect(collection, filter)
+
+for doc in collection
+    println(doc)
+end
+```
+
+The optional filter for `length`, `isempty`, and `collect` is a positional
+`BSON` argument. Use the corresponding `Mongoc` functions when you need the
+full set of options or the update and single-document deletion operations.
+
+No collection-specific `delete!`, `pop!`, `getindex`, `setindex!`, or `get!`
+CRUD method is currently defined. This table describes the existing interface;
+it does not choose names for the remaining mappings discussed in issue #7.
