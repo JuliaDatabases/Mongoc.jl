@@ -45,7 +45,7 @@ is sent to the server as part of the initial connection handshake.
 * [`mongoc_client_set_appname`](https://mongoc.org/libmongoc/current/mongoc_client_set_appname.html).
 """
 function set_appname!(client::Client, appname::String)
-    ok = mongoc_client_set_appname(client.handle, appname)
+    ok = mongoc_client_set_appname(client, appname)
     if !ok
         error("Couldn't set appname=$appname for client $client.")
     end
@@ -91,8 +91,7 @@ end
 Queries for databases.
 """
 function find_databases(client::Client; options::Union{Nothing, BSON}=nothing) :: Cursor
-    options_handle = options == nothing ? C_NULL : options.handle
-    cursor_handle = mongoc_client_find_databases_with_opts(client.handle, options_handle)
+    cursor_handle = mongoc_client_find_databases_with_opts(client, something(options, C_NULL))
     if cursor_handle == C_NULL
         error("Couldn't execute query.")
     end

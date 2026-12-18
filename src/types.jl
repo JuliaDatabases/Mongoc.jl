@@ -105,6 +105,8 @@ mutable struct URI
     end
 end
 
+Base.unsafe_convert(::Type{Ptr{Cvoid}}, uri::URI) = uri.handle
+
 # libmongoc's OpenSSL looks for CA certificates under the JLL build prefix, which does not exist
 # on users' machines. On Windows, libmongoc reads the system certificate store instead.
 function default_tls_ca_file!(uri_handle::Ptr{Cvoid})
@@ -121,7 +123,7 @@ mutable struct ClientPool
     handle::Ptr{Cvoid}
 
     function ClientPool(uri::URI; max_size::Union{Nothing, Integer}=nothing)
-        client_pool_handle = mongoc_client_pool_new(uri.handle)
+        client_pool_handle = mongoc_client_pool_new(uri)
         @assert client_pool_handle != C_NULL "Failed to create client pool from URI $(uri.uri)."
         client_pool = new(uri, client_pool_handle)
         finalizer(destroy!, client_pool)
@@ -134,6 +136,8 @@ mutable struct ClientPool
     end
 end
 
+Base.unsafe_convert(::Type{Ptr{Cvoid}}, client_pool::ClientPool) = client_pool.handle
+
 # `Client` is a wrapper for C struct `mongoc_client_t`.
 mutable struct Client{T<:Union{Nothing, ClientPool}}
     uri::URI
@@ -141,8 +145,10 @@ mutable struct Client{T<:Union{Nothing, ClientPool}}
     pool::T
 end
 
+Base.unsafe_convert(::Type{Ptr{Cvoid}}, client::Client) = client.handle
+
 function Client(uri::URI)
-    client_handle = mongoc_client_new_from_uri(uri.handle)
+    client_handle = mongoc_client_new_from_uri(uri)
     @assert client_handle != C_NULL "Failed to create client handle from URI $(uri.uri)."
     client = Client(uri, client_handle, nothing)
     finalizer(destroy!, client)
@@ -154,7 +160,7 @@ function Client(pool::ClientPool; try_pop::Bool=false, pop_timeout_secs::Real=10
     local client_handle::Ptr{Cvoid}
 
     if try_pop
-        client_handle = mongoc_client_pool_try_pop(pool.handle)
+        client_handle = mongoc_client_pool_try_pop(pool)
     else
         # NOTE: The blocking mongoc_client_pop() can deadlock the process
         #       during GC, see https://github.com/JuliaDatabases/Mongoc.jl/issues/84.
@@ -166,7 +172,7 @@ function Client(pool::ClientPool; try_pop::Bool=false, pop_timeout_secs::Real=10
         waiting_time = 0.0
         sleep_period = 0.01
         while true
-            client_handle = mongoc_client_pool_try_pop(pool.handle)
+            client_handle = mongoc_client_pool_try_pop(pool)
             client_handle != C_NULL && break
             sleep(sleep_period)
             waiting_time += sleep_period
@@ -192,22 +198,23 @@ mutable struct Database <: AbstractDatabase
     handle::Ptr{Cvoid}
 
     function Database(client::Client, db_name::String)
-        db = new(client, db_name, mongoc_client_get_database(client.handle, db_name))
+        db = new(client, db_name, mongoc_client_get_database(client, db_name))
         finalizer(destroy!, db)
         return db
     end
 end
+
+Base.unsafe_convert(::Type{Ptr{Cvoid}}, database::Database) = database.handle
 
 mutable struct Bucket
     database::Database
     handle::Ptr{Cvoid}
 
     function Bucket(database::Database; options::Union{Nothing, BSON}=nothing)
-        options_handle = options == nothing ? C_NULL : options.handle
         err_ref = Ref{BSONError}()
 
-        gridfs_handle = mongoc_gridfs_bucket_new(database.handle,
-                                                 options_handle,
+        gridfs_handle = mongoc_gridfs_bucket_new(database,
+                                                 something(options, C_NULL),
                                                  C_NULL, err_ref)
 
         if gridfs_handle == C_NULL
@@ -220,6 +227,8 @@ mutable struct Bucket
     end
 end
 
+Base.unsafe_convert(::Type{Ptr{Cvoid}}, bucket::Bucket) = bucket.handle
+
 # `Collection` is a wrapper for C struct `mongoc_collection_t`.
 mutable struct Collection <: AbstractCollection
     database::Database
@@ -227,13 +236,15 @@ mutable struct Collection <: AbstractCollection
     handle::Ptr{Cvoid}
 
     function Collection(database::Database, collection_name::String)
-        collection_handle = mongoc_database_get_collection(database.handle, collection_name)
+        collection_handle = mongoc_database_get_collection(database, collection_name)
         @assert collection_handle != C_NULL "Failed to create a collection handle to $collection_name on db $(database.name)."
         collection = new(database, collection_name, collection_handle)
         finalizer(destroy!, collection)
         return collection
     end
 end
+
+Base.unsafe_convert(::Type{Ptr{Cvoid}}, collection::Collection) = collection.handle
 
 const CursorSource = Union{Client, AbstractDatabase, AbstractCollection, Bucket}
 
@@ -249,14 +260,16 @@ mutable struct Cursor{T<:CursorSource}
     end
 end
 
+Base.unsafe_convert(::Type{Ptr{Cvoid}}, cursor::Cursor) = cursor.handle
+
 function batch_size(cursor::Cursor)
     cursor.handle != C_NULL || error("Cursor destroyed")
-    GC.@preserve cursor mongoc_cursor_get_batch_size(cursor.handle)
+    mongoc_cursor_get_batch_size(cursor)
 end
 
 function batch_size!(cursor::Cursor, batch_size::Integer)
     cursor.handle != C_NULL || error("Cursor destroyed")
-    GC.@preserve cursor mongoc_cursor_set_batch_size(cursor.handle, batch_size)
+    mongoc_cursor_set_batch_size(cursor, batch_size)
 end
 
 mutable struct BulkOperation
@@ -265,14 +278,15 @@ mutable struct BulkOperation
     executed::Bool
 
     function BulkOperation(collection::Collection; options::Union{Nothing, BSON}=nothing)
-        options_handle = options == nothing ? C_NULL : options.handle
-        handle = mongoc_collection_create_bulk_operation_with_opts(collection.handle, options_handle)
+        handle = mongoc_collection_create_bulk_operation_with_opts(collection, something(options, C_NULL))
         @assert handle != C_NULL "Failed to create a bulk operation handle."
         bulk_operation = new(collection, handle, false)
         finalizer(destroy!, bulk_operation)
         return bulk_operation
     end
 end
+
+Base.unsafe_convert(::Type{Ptr{Cvoid}}, bulk_operation::BulkOperation) = bulk_operation.handle
 
 struct InsertOneResult{T}
     reply::BSON
@@ -291,7 +305,7 @@ end
 
 function destroy!(uri::URI)
     if uri.handle != C_NULL
-        mongoc_uri_destroy(uri.handle)
+        mongoc_uri_destroy(uri)
         uri.handle = C_NULL
     end
     nothing
@@ -299,7 +313,7 @@ end
 
 function destroy!(client::Client{Nothing})
     if client.handle != C_NULL
-        mongoc_client_destroy(client.handle)
+        mongoc_client_destroy(client)
         client.handle = C_NULL
     end
     nothing
@@ -307,7 +321,7 @@ end
 
 function destroy!(client::Client{ClientPool})
     if client.handle != C_NULL
-        mongoc_client_pool_push(client.pool.handle, client.handle)
+        mongoc_client_pool_push(client.pool, client)
         client.handle = C_NULL
     end
     nothing
@@ -315,7 +329,7 @@ end
 
 function destroy!(client_pool::ClientPool)
     if client_pool.handle != C_NULL
-        mongoc_client_pool_destroy(client_pool.handle)
+        mongoc_client_pool_destroy(client_pool)
         client_pool.handle = C_NULL
     end
     nothing
@@ -323,7 +337,7 @@ end
 
 function destroy!(database::Database)
     if database.handle != C_NULL
-        mongoc_database_destroy(database.handle)
+        mongoc_database_destroy(database)
         database.handle = C_NULL
     end
     nothing
@@ -331,14 +345,14 @@ end
 
 function destroy!(gridfs::Bucket)
     if gridfs.handle != C_NULL
-        mongoc_gridfs_bucket_destroy(gridfs.handle)
+        mongoc_gridfs_bucket_destroy(gridfs)
         gridfs.handle = C_NULL
     end
 end
 
 function destroy!(collection::Collection)
     if collection.handle != C_NULL
-        mongoc_collection_destroy(collection.handle)
+        mongoc_collection_destroy(collection)
         collection.handle = C_NULL
     end
     nothing
@@ -346,7 +360,7 @@ end
 
 function destroy!(cursor::Cursor)
     if cursor.handle != C_NULL
-        mongoc_cursor_destroy(cursor.handle)
+        mongoc_cursor_destroy(cursor)
         cursor.handle = C_NULL
     end
     nothing
@@ -354,7 +368,7 @@ end
 
 function destroy!(bulk_operation::BulkOperation)
     if bulk_operation.handle != C_NULL
-        mongoc_bulk_operation_destroy(bulk_operation.handle)
+        mongoc_bulk_operation_destroy(bulk_operation)
         bulk_operation.handle = C_NULL
         bulk_operation.executed = true
     end
@@ -378,6 +392,8 @@ mutable struct SessionOptions
     end
 end
 
+Base.unsafe_convert(::Type{Ptr{Cvoid}}, session_options::SessionOptions) = session_options.handle
+
 mutable struct Session
     client::Client
     options::SessionOptions
@@ -385,7 +401,7 @@ mutable struct Session
 
     function Session(client::Client; options::SessionOptions=SessionOptions())
         err_ref = Ref{BSONError}()
-        session_handle = mongoc_client_start_session(client.handle, options.handle, err_ref)
+        session_handle = mongoc_client_start_session(client, options, err_ref)
         if session_handle == C_NULL
             throw(err_ref[])
         end
@@ -394,6 +410,8 @@ mutable struct Session
         return session
     end
 end
+
+Base.unsafe_convert(::Type{Ptr{Cvoid}}, session::Session) = session.handle
 
 struct DatabaseSession <: AbstractDatabase
     database::Database
@@ -420,7 +438,7 @@ end
 
 function destroy!(session_options::SessionOptions)
     if session_options.handle != C_NULL
-        mongoc_session_opts_destroy(session_options.handle)
+        mongoc_session_opts_destroy(session_options)
         session_options.handle = C_NULL
     end
     nothing
@@ -428,7 +446,7 @@ end
 
 function destroy!(session::Session)
     if session.handle != C_NULL
-        mongoc_client_session_destroy(session.handle)
+        mongoc_client_session_destroy(session)
         session.handle = C_NULL
     end
     nothing
@@ -470,9 +488,11 @@ mutable struct FindAndModifyOptsBuilder
     end
 end
 
+Base.unsafe_convert(::Type{Ptr{Cvoid}}, opts::FindAndModifyOptsBuilder) = opts.handle
+
 function destroy!(opts::FindAndModifyOptsBuilder)
     if opts.handle != C_NULL
-        mongoc_find_and_modify_opts_destroy(opts.handle)
+        mongoc_find_and_modify_opts_destroy(opts)
         opts.handle = C_NULL
     end
     nothing
@@ -499,7 +519,7 @@ abstract type AbstractMongoStream <: IO end
 
 function destroy!(stream::AbstractMongoStream)
     if stream.handle != C_NULL
-        mongoc_stream_destroy(stream.handle)
+        mongoc_stream_destroy(stream)
         stream.handle = C_NULL
     end
 end
@@ -529,6 +549,8 @@ mutable struct MongoStreamFile{T} <: AbstractMongoStream
     end
 end
 
+Base.unsafe_convert(::Type{Ptr{Cvoid}}, stream::MongoStreamFile) = stream.handle
+
 mutable struct MongoIOStream{T} <: AbstractMongoStream
     owner::T
     handle::Ptr{Cvoid}
@@ -547,3 +569,5 @@ mutable struct MongoIOStream{T} <: AbstractMongoStream
         return stream
     end
 end
+
+Base.unsafe_convert(::Type{Ptr{Cvoid}}, stream::MongoIOStream) = stream.handle

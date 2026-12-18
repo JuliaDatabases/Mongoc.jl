@@ -627,4 +627,45 @@ using Distributed
             @test bson["a"] == 1
         end
     end
+
+    @testset "GC safety" begin
+        @testset "ccall rooting during argument conversion" begin
+            function check_has_field()
+                key = repeat("y", 2_000_000)
+                sub = SubString(key * "z", 1, 2_000_000)
+                docs = [Mongoc.BSON(key => 1) for _ in 1:100]
+                all_found = true
+                while !isempty(docs)
+                    d = pop!(docs)
+                    all_found &= Mongoc.has_field(d, sub)
+                end
+                return all_found
+            end
+
+            @test check_has_field()
+        end
+
+        @testset "BSONIter preserves owning document" begin
+            function make_large_nested_doc()
+                d = Mongoc.BSON()
+                sub = Mongoc.BSON()
+                s = repeat("x", 1000)
+                for i in 1:300
+                    sub["k$i"] = s
+                end
+                d["sub"] = sub
+                return d
+            end
+
+            function check_getindex()
+                for _ in 1:200
+                    res = make_large_nested_doc()["sub"]
+                    length(res) == 300 || return false
+                end
+                return true
+            end
+
+            @test check_getindex()
+        end
+    end
 end

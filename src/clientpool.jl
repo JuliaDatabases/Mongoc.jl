@@ -47,6 +47,6 @@ Mongoc.set_max_size(pool, 4)
 ```
 """
 function set_max_size(client_pool::ClientPool, max_size::Integer)
-    mongoc_client_pool_max_size(client_pool.handle, UInt32(max_size))
+    mongoc_client_pool_max_size(client_pool, UInt32(max_size))
     nothing
 end

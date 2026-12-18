@@ -3,7 +3,7 @@
 function _join(options::Union{Nothing, BSON}, session::Session) :: BSON
     result = options == nothing ? Mongoc.BSON() : deepcopy(options)
     err_ref = Ref{BSONError}()
-    ok = mongoc_client_session_append(session.handle, result.handle, err_ref)
+    ok = mongoc_client_session_append(session, result, err_ref)
     if !ok
         throw(err_ref[])
     end
@@ -11,12 +11,12 @@ function _join(options::Union{Nothing, BSON}, session::Session) :: BSON
 end
 
 function set_casual_consistency!(session_options::SessionOptions, casual_consistency::Bool)
-    mongoc_session_opts_set_causal_consistency(session_options.handle, casual_consistency)
+    mongoc_session_opts_set_causal_consistency(session_options, casual_consistency)
     nothing
 end
 
 function get_casual_consistency(session_options::SessionOptions) :: Bool
-    mongoc_session_opts_get_causal_consistency(session_options.handle)
+    mongoc_session_opts_get_causal_consistency(session_options)
 end
 
 get_session(database_session::DatabaseSession) = database_session.session
@@ -141,7 +141,7 @@ end
 
 function start_transaction!(session::Session)
     err_ref = Ref{BSONError}()
-    ok = mongoc_client_session_start_transaction(session.handle, C_NULL, err_ref)
+    ok = mongoc_client_session_start_transaction(session, C_NULL, err_ref)
     if !ok
         throw(err_ref[])
     end
@@ -150,7 +150,7 @@ end
 
 function abort_transaction!(session::Session)
     err_ref = Ref{BSONError}()
-    ok = mongoc_client_session_abort_transaction(session.handle, err_ref)
+    ok = mongoc_client_session_abort_transaction(session, err_ref)
     if !ok
         throw(err_ref[])
     end
@@ -160,14 +160,14 @@ end
 function commit_transaction!(session::Session) :: BSON
     reply = BSON()
     err_ref = Ref{BSONError}()
-    ok = mongoc_client_session_commit_transaction(session.handle, reply.handle, err_ref)
+    ok = mongoc_client_session_commit_transaction(session, reply, err_ref)
     if !ok
         throw(err_ref[])
     end
     return reply
 end
 
-in_transaction(session::Session) :: Bool = mongoc_client_session_in_transaction(session.handle)
+in_transaction(session::Session) :: Bool = mongoc_client_session_in_transaction(session)
 
 #
 # High-level API
