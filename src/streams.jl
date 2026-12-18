@@ -29,7 +29,7 @@ end
 function check_stream_error(stream::MongoIOStream)
     err_ref = Ref{BSONError}()
 
-    if mongoc_gridfs_bucket_stream_error(stream.handle, err_ref)
+    if mongoc_gridfs_bucket_stream_error(stream, err_ref)
         throw(err_ref[])
     end
 
@@ -46,7 +46,7 @@ end
 Aborts the upload of a GridFS upload stream.
 """
 function abort_upload(io::MongoIOStream)
-    ok = mongoc_gridfs_bucket_abort_upload(io.handle)
+    ok = mongoc_gridfs_bucket_abort_upload(io)
     if !ok
         check_stream_error(io)
         error("Error aborting upload.")
@@ -55,7 +55,7 @@ function abort_upload(io::MongoIOStream)
 end
 
 function Base.flush(stream::AbstractMongoStream)
-    ok = mongoc_stream_flush(stream.handle)
+    ok = mongoc_stream_flush(stream)
     if ok == -1
         check_stream_error(stream)
         error("Error flushing stream.")
@@ -66,7 +66,7 @@ end
 
 function Base.close(stream::AbstractMongoStream)
     if stream.isopen
-        ok = mongoc_stream_close(stream.handle)
+        ok = mongoc_stream_close(stream)
         if ok == -1
             check_stream_error(stream)
             error("Error closing stream.")
@@ -148,7 +148,7 @@ end
 # returns the number of bytes read
 function fillbuffer!(s::AbstractMongoStream, buffer::AbstractArray{UInt8}, nb::Integer)
     @assert nb <= length(buffer)
-    nr = mongoc_stream_read(s.handle, pointer(buffer), nb, 0, s.timeout_msec)
+    nr = mongoc_stream_read(s, buffer, nb, 0, s.timeout_msec)
 
     if nr == -1
         check_stream_error(s)
@@ -159,7 +159,7 @@ function fillbuffer!(s::AbstractMongoStream, buffer::AbstractArray{UInt8}, nb::I
 end
 
 function Base.unsafe_write(io::AbstractMongoStream, p::Ptr{UInt8}, n::UInt)
-    written = mongoc_stream_write(io.handle, p, n, io.timeout_msec)
+    written = mongoc_stream_write(io, p, n, io.timeout_msec)
 
     if written == -1
         check_stream_error(io)

@@ -35,16 +35,15 @@ function upload(bucket::Bucket, filename::AbstractString, source::AbstractMongoS
         end
     end
     options = new_bson_upload_opts(chunk_size, metadata)
-    options_handle = options == nothing ? C_NULL : options.handle
 
     err_ref = Ref{BSONError}()
 
     ok = mongoc_gridfs_bucket_upload_from_stream_with_id(
-            bucket.handle,
-            file_id_as_bson_value.handle,
+            bucket,
+            file_id_as_bson_value,
             filename,
-            source.handle,
-            options_handle,
+            source,
+            something(options, C_NULL),
             err_ref
         )
 
@@ -88,7 +87,7 @@ Download a GridFS file identified by `file_id` to `target` stream.
 function download(bucket::Bucket, file_id::BSONValue, target::AbstractMongoStream)
     err_ref = Ref{BSONError}()
     ok = mongoc_gridfs_bucket_download_to_stream(
-            bucket.handle, file_id.handle, target.handle, err_ref
+            bucket, file_id, target, err_ref
         )
 
     if !ok
@@ -156,7 +155,7 @@ Looks for files in GridFS bucket.
 function find(bucket::Bucket, bson_filter::BSON=BSON();
         options::BSON=BSON()) :: Cursor
 
-    cursor_handle = mongoc_gridfs_bucket_find(bucket.handle, bson_filter.handle, options.handle)
+    cursor_handle = mongoc_gridfs_bucket_find(bucket, bson_filter, options)
 
     if cursor_handle == C_NULL
         error("Couldn't execute query.")
@@ -172,7 +171,7 @@ Deletes a file from a GridFS Bucket.
 """
 function delete(bucket::Bucket, file_id::BSONValue)
     err_ref = Ref{BSONError}()
-    ok = mongoc_gridfs_bucket_delete_by_id(bucket.handle, file_id.handle, err_ref)
+    ok = mongoc_gridfs_bucket_delete_by_id(bucket, file_id, err_ref)
     if !ok
         throw(err_ref[])
     end
@@ -207,7 +206,7 @@ function open_download_stream(bucket::Bucket, file_id::BSONValue;
         chunk_size::Integer=DEFAULT_CHUNK_SIZE) :: MongoIOStream
 
     err_ref = Ref{BSONError}()
-    stream_handle = mongoc_gridfs_bucket_open_download_stream(bucket.handle, file_id.handle, err_ref)
+    stream_handle = mongoc_gridfs_bucket_open_download_stream(bucket, file_id, err_ref)
     if stream_handle == C_NULL
         throw(err_ref[])
     end
@@ -273,10 +272,9 @@ function open_upload_stream(bucket::Bucket, file_id::BSONValue, filename::Abstra
         chunk_size::Integer=DEFAULT_CHUNK_SIZE) :: MongoIOStream
 
     err_ref = Ref{BSONError}()
-    options_handle = options == nothing ? C_NULL : options.handle
 
     stream_handle = mongoc_gridfs_bucket_open_upload_stream_with_id(
-            bucket.handle, file_id.handle, filename, options_handle,
+            bucket, file_id, filename, something(options, C_NULL),
             err_ref)
 
     if stream_handle == C_NULL

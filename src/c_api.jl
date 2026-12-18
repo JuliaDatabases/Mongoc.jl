@@ -40,68 +40,68 @@ function bson_oid_is_valid(str::String)
     ccall((:bson_oid_is_valid, libbson), Bool, (Cstring, Csize_t), str, str_length)
 end
 
-function bson_append_oid(bson_document::Ptr{Cvoid}, key::AbstractString, key_length::Int, value::BSONObjectId)
+function bson_append_oid(bson_document::Union{Ptr{Cvoid}, BSON}, key::AbstractString, key_length::Int, value::BSONObjectId)
     ccall((:bson_append_oid, libbson), Bool,
           (Ptr{Cvoid}, Cstring, Cint, Ref{BSONObjectId}),
           bson_document, key, key_length, value)
 end
 
-function bson_append_int32(bson_document::Ptr{Cvoid}, key::AbstractString, key_length::Int, value::Int32)
+function bson_append_int32(bson_document::Union{Ptr{Cvoid}, BSON}, key::AbstractString, key_length::Int, value::Int32)
     ccall((:bson_append_int32, libbson), Bool,
           (Ptr{Cvoid}, Cstring, Cint, Cint),
           bson_document, key, key_length, value)
 end
 
-function bson_append_int64(bson_document::Ptr{Cvoid}, key::AbstractString, key_length::Int, value::Int64)
+function bson_append_int64(bson_document::Union{Ptr{Cvoid}, BSON}, key::AbstractString, key_length::Int, value::Int64)
     ccall((:bson_append_int64, libbson), Bool,
           (Ptr{Cvoid}, Cstring, Cint, Clonglong),
           bson_document, key, key_length, value)
 end
 
-function bson_append_utf8(bson_document::Ptr{Cvoid},
+function bson_append_utf8(bson_document::Union{Ptr{Cvoid}, BSON},
                           key::AbstractString, key_length::Int, value::String, len::Int)
     ccall((:bson_append_utf8, libbson), Bool,
           (Ptr{Cvoid}, Cstring, Cint, Ptr{UInt8}, Cint),
           bson_document, key, key_length, value, len)
 end
 
-function bson_append_bool(bson_document::Ptr{Cvoid}, key::AbstractString, key_length::Int, value::Bool)
+function bson_append_bool(bson_document::Union{Ptr{Cvoid}, BSON}, key::AbstractString, key_length::Int, value::Bool)
     ccall((:bson_append_bool, libbson), Bool,
           (Ptr{Cvoid}, Cstring, Cint, Bool),
           bson_document, key, key_length, value)
 end
 
-function bson_append_double(bson_document::Ptr{Cvoid}, key::AbstractString, key_length::Int, value::Float64)
+function bson_append_double(bson_document::Union{Ptr{Cvoid}, BSON}, key::AbstractString, key_length::Int, value::Float64)
     ccall((:bson_append_double, libbson), Bool,
           (Ptr{Cvoid}, Cstring, Cint, Cdouble),
           bson_document, key, key_length, value)
 end
 
-function bson_append_decimal128(bson_document::Ptr{Cvoid}, key::AbstractString, key_length::Int, value::Dec128)
+function bson_append_decimal128(bson_document::Union{Ptr{Cvoid}, BSON}, key::AbstractString, key_length::Int, value::Dec128)
     ccall((:bson_append_decimal128, libbson), Bool,
           (Ptr{Cvoid}, Cstring, Cint, Ref{Dec128}),
           bson_document, key, key_length, Ref(value))
 end
 
-function bson_append_date_time(bson_document::Ptr{Cvoid}, key::AbstractString, key_length::Int, value::Int64)
+function bson_append_date_time(bson_document::Union{Ptr{Cvoid}, BSON}, key::AbstractString, key_length::Int, value::Int64)
     ccall((:bson_append_date_time, libbson), Bool,
           (Ptr{Cvoid}, Cstring, Cint, Clonglong),
           bson_document, key, key_length, value)
 end
 
-function bson_append_document(bson_document::Ptr{Cvoid}, key::AbstractString, key_length::Int, value::Ptr{Cvoid})
+function bson_append_document(bson_document::Union{Ptr{Cvoid}, BSON}, key::AbstractString, key_length::Int, value::Union{Ptr{Cvoid}, BSON})
     ccall((:bson_append_document, libbson), Bool,
           (Ptr{Cvoid}, Cstring, Cint, Ptr{Cvoid}),
           bson_document, key, key_length, value)
 end
 
-function bson_append_array(bson_document::Ptr{Cvoid}, key::AbstractString, key_length::Int, value::Ptr{Cvoid})
+function bson_append_array(bson_document::Union{Ptr{Cvoid}, BSON}, key::AbstractString, key_length::Int, value::Union{Ptr{Cvoid}, BSON})
     ccall((:bson_append_array, libbson), Bool,
           (Ptr{Cvoid}, Cstring, Cint, Ptr{Cvoid}),
           bson_document, key, key_length, value)
 end
 
-function bson_append_binary(bson_document::Ptr{Cvoid}, key::AbstractString, key_length::Int,
+function bson_append_binary(bson_document::Union{Ptr{Cvoid}, BSON}, key::AbstractString, key_length::Int,
                             subtype::BSONSubType, value::Vector{UInt8}, val_length::UInt32)
 
     ccall((:bson_append_binary, libbson), Bool,
@@ -109,19 +109,19 @@ function bson_append_binary(bson_document::Ptr{Cvoid}, key::AbstractString, key_
           bson_document, key, key_length, subtype, value, val_length)
 end
 
-function bson_append_code(bson_document::Ptr{Cvoid}, key::AbstractString, key_length::Int, value::String)
+function bson_append_code(bson_document::Union{Ptr{Cvoid}, BSON}, key::AbstractString, key_length::Int, value::String)
     ccall((:bson_append_code, libbson), Bool,
           (Ptr{Cvoid}, Cstring, Cint, Cstring),
           bson_document, key, key_length, value)
 end
 
-function bson_append_null(bson_document::Ptr{Cvoid}, key::AbstractString, key_length::Int)
+function bson_append_null(bson_document::Union{Ptr{Cvoid}, BSON}, key::AbstractString, key_length::Int)
     ccall((:bson_append_null, libbson), Bool,
           (Ptr{Cvoid}, Cstring, Cint),
           bson_document, key, key_length)
 end
 
-function bson_append_iter(bson_document::Ptr{Cvoid}, key::AbstractString, key_length::Int, iter_ref::Ref{BSONIter})
+function bson_append_iter(bson_document::Union{Ptr{Cvoid}, BSON}, key::AbstractString, key_length::Int, iter_ref::Ref{BSONIter})
     ccall((:bson_append_iter, libbson), Bool,
           (Ptr{Cvoid}, Cstring, Cint, Ref{BSONIter}),
           bson_document, key, key_length, iter_ref)
@@ -141,35 +141,35 @@ function bson_new_from_json(data::String, len::Int=-1)
           data, len, C_NULL)
 end
 
-function bson_destroy(bson_document::Ptr{Cvoid})
+function bson_destroy(bson_document::Union{Ptr{Cvoid}, BSON})
     ccall((:bson_destroy, libbson), Cvoid, (Ptr{Cvoid},), bson_document)
 end
 
-function bson_as_canonical_extended_json(bson_document::Ptr{Cvoid})
+function bson_as_canonical_extended_json(bson_document::Union{Ptr{Cvoid}, BSON})
     ccall((:bson_as_canonical_extended_json, libbson), Cstring,
           (Ptr{Cvoid}, Ptr{Cvoid}),
           bson_document, C_NULL)
 end
 
-function bson_as_relaxed_extended_json(bson_document::Ptr{Cvoid})
+function bson_as_relaxed_extended_json(bson_document::Union{Ptr{Cvoid}, BSON})
     ccall((:bson_as_relaxed_extended_json, libbson), Cstring,
           (Ptr{Cvoid}, Ptr{Cvoid}),
           bson_document, C_NULL)
 end
 
-function bson_copy(bson_document::Ptr{Cvoid})
+function bson_copy(bson_document::Union{Ptr{Cvoid}, BSON})
     ccall((:bson_copy, libbson), Ptr{Cvoid}, (Ptr{Cvoid},), bson_document)
 end
 
-function bson_has_field(bson_document::Ptr{Cvoid}, key::AbstractString)
+function bson_has_field(bson_document::Union{Ptr{Cvoid}, BSON}, key::AbstractString)
     ccall((:bson_has_field, libbson), Bool, (Ptr{Cvoid}, Cstring), bson_document, key)
 end
 
-function bson_count_keys(bson_document::Ptr{Cvoid})
+function bson_count_keys(bson_document::Union{Ptr{Cvoid}, BSON})
     ccall((:bson_count_keys, libbson), UInt32, (Ptr{Cvoid},), bson_document)
 end
 
-function bson_iter_init(iter_ref::Ref{BSONIter}, bson_document::Ptr{Cvoid})
+function bson_iter_init(iter_ref::Ref{BSONIter}, bson_document::Union{Ptr{Cvoid}, BSON})
     ccall((:bson_iter_init, libbson), Bool, (Ref{BSONIter}, Ptr{Cvoid}), iter_ref, bson_document)
 end
 
@@ -181,7 +181,7 @@ function bson_iter_find(iter_ref::Ref{BSONIter}, key::AbstractString)
     ccall((:bson_iter_find, libbson), Bool, (Ref{BSONIter}, Cstring), iter_ref, key)
 end
 
-function bson_iter_init_find(iter_ref::Ref{BSONIter}, bson_document::Ptr{Cvoid}, key::AbstractString)
+function bson_iter_init_find(iter_ref::Ref{BSONIter}, bson_document::Union{Ptr{Cvoid}, BSON}, key::AbstractString)
     ccall((:bson_iter_init_find, libbson), Bool,
           (Ref{BSONIter}, Ptr{Cvoid}, Cstring),
           iter_ref, bson_document, key)
@@ -273,11 +273,11 @@ function bson_iter_value(iter_ref::Ref{BSONIter})
     ccall((:bson_iter_value, libbson), Ptr{Cvoid}, (Ref{BSONIter},), iter_ref)
 end
 
-function bson_value_copy(src::Ptr{Cvoid}, dst::Ptr{Cvoid})
+function bson_value_copy(src::Union{Ptr{Cvoid}, BSONValue}, dst::Union{Ptr{Cvoid}, BSONValue})
     ccall((:bson_value_copy, libbson), Cvoid, (Ptr{Cvoid}, Ptr{Cvoid}), src, dst)
 end
 
-function bson_value_destroy(value::Ptr{Cvoid})
+function bson_value_destroy(value::Union{Ptr{Cvoid}, BSONValue})
     ccall((:bson_value_destroy, libbson), Cvoid, (Ptr{Cvoid},), value)
 end
 
@@ -285,7 +285,7 @@ function bson_free(mem::Ptr{Cvoid})
     ccall((:bson_free, libbson), Cvoid, (Ptr{Cvoid},), mem)
 end
 
-function bson_reader_destroy(bson_reader_handle::Ptr{Cvoid})
+function bson_reader_destroy(bson_reader_handle::Union{Ptr{Cvoid}, BSONReader})
     ccall((:bson_reader_destroy, libbson), Cvoid, (Ptr{Cvoid},), bson_reader_handle)
 end
 
@@ -295,27 +295,27 @@ function bson_reader_new_from_file(filepath::AbstractString, bson_error_ref::Ref
           filepath, bson_error_ref)
 end
 
-function bson_reader_new_from_data(data::Ptr{UInt8}, data_length::Integer)
+function bson_reader_new_from_data(data::Union{Ptr{UInt8}, AbstractArray{UInt8}}, data_length::Integer)
     ccall((:bson_reader_new_from_data, libbson), Ptr{Cvoid}, (Ptr{UInt8}, Csize_t), data, data_length)
 end
 
-function bson_reader_read(bson_reader_handle::Ptr{Cvoid}, reached_eof_ref::Ref{Bool})
+function bson_reader_read(bson_reader_handle::Union{Ptr{Cvoid}, BSONReader}, reached_eof_ref::Ref{Bool})
     ccall((:bson_reader_read, libbson), Ptr{Cvoid},
           (Ptr{Cvoid}, Ref{Bool}),
           bson_reader_handle, reached_eof_ref)
 end
 
-function bson_writer_destroy(bson_writer_handle::Ptr{Cvoid})
+function bson_writer_destroy(bson_writer_handle::Union{Ptr{Cvoid}, BSONWriter})
     ccall((:bson_writer_destroy, libbson), Cvoid, (Ptr{Cvoid},), bson_writer_handle)
 end
 
-function bson_writer_begin(bson_writer_handle::Ptr{Cvoid}, bson_document_handle_ref::Ref{Ptr{Cvoid}})
+function bson_writer_begin(bson_writer_handle::Union{Ptr{Cvoid}, BSONWriter}, bson_document_handle_ref::Ref{Ptr{Cvoid}})
     ccall((:bson_writer_begin, libbson), Bool,
           (Ptr{Cvoid}, Ref{Ptr{Cvoid}}),
           bson_writer_handle, bson_document_handle_ref)
 end
 
-function bson_writer_end(bson_writer_handle::Ptr{Cvoid})
+function bson_writer_end(bson_writer_handle::Union{Ptr{Cvoid}, BSONWriter})
     ccall((:bson_writer_end, libbson), Cvoid, (Ptr{Cvoid},), bson_writer_handle)
 end
 
@@ -327,24 +327,24 @@ function bson_writer_new(buffer_handle_ref::Ref{Ptr{UInt8}}, buffer_length_ref::
          buffer_handle_ref, buffer_length_ref, offset, realloc_func, realloc_func_ctx)
 end
 
-function bson_writer_get_length(bson_writer_handle::Ptr{Cvoid})
+function bson_writer_get_length(bson_writer_handle::Union{Ptr{Cvoid}, BSONWriter})
     ccall((:bson_writer_get_length, libbson), Csize_t, (Ptr{Cvoid},), bson_writer_handle)
 end
 
-function bson_copy_to(src_bson_handle::Ptr{Cvoid}, dst_bson_handle::Ptr{Cvoid})
+function bson_copy_to(src_bson_handle::Union{Ptr{Cvoid}, BSON}, dst_bson_handle::Union{Ptr{Cvoid}, BSON})
     ccall((:bson_copy_to, libbson), Cvoid, (Ptr{Cvoid}, Ptr{Cvoid}), src_bson_handle, dst_bson_handle)
 end
 
-function bson_copy_to_noinit(src_bson_handle::Ptr{Cvoid}, dst_bson_handle::Ptr{Cvoid})
+function bson_copy_to_noinit(src_bson_handle::Union{Ptr{Cvoid}, BSON}, dst_bson_handle::Union{Ptr{Cvoid}, BSON})
 
     # This hack will create a key that is not present in src_bson
     # since bson_copy_to_excluding_noinit requires at least one `exclude` arg.
     # This is needed because there's no `bson_copy_to_noinit` in libbson.
-    function exclude_key(bson_handle::Ptr{Cvoid})
+    function exclude_key(bson_handle::Union{Ptr{Cvoid}, BSON})
         new_exclude_key() = "___" * string(Int(rand(UInt16)))
 
         exclude = new_exclude_key()
-        bson = BSON(bson_handle, enable_finalizer=false) # disable finalizer
+        bson = bson_handle isa Ptr{Cvoid} ? BSON(bson_handle, enable_finalizer=false) : bson_handle # disable finalizer
 
         while haskey(bson, exclude)
             exclude = new_exclude_key()
@@ -358,7 +358,7 @@ function bson_copy_to_noinit(src_bson_handle::Ptr{Cvoid}, dst_bson_handle::Ptr{C
     bson_copy_to_excluding_noinit(src_bson_handle, dst_bson_handle, exclude)
 end
 
-function bson_copy_to_excluding_noinit(src_bson_handle::Ptr{Cvoid}, dst_bson_handle::Ptr{Cvoid},
+function bson_copy_to_excluding_noinit(src_bson_handle::Union{Ptr{Cvoid}, BSON}, dst_bson_handle::Union{Ptr{Cvoid}, BSON},
                                        exclude::AbstractString)
     @ccall libbson.bson_copy_to_excluding_noinit(src_bson_handle::Ptr{Cvoid},
                                                  dst_bson_handle::Ptr{Cvoid},
@@ -373,13 +373,13 @@ function bson_json_reader_new_from_file(filepath::AbstractString, bson_error_ref
         )
 end
 
-function bson_json_reader_destroy(reader_handle::Ptr{Cvoid})
+function bson_json_reader_destroy(reader_handle::Union{Ptr{Cvoid}, BSONJSONReader})
     ccall((:bson_json_reader_destroy, libbson), Cvoid,
           (Ptr{Cvoid},),
           reader_handle)
 end
 
-function bson_json_reader_read(reader_handle::Ptr{Cvoid}, bson_handle::Ptr{Cvoid}, bson_error_ref::Ref{BSONError})
+function bson_json_reader_read(reader_handle::Union{Ptr{Cvoid}, BSONJSONReader}, bson_handle::Union{Ptr{Cvoid}, BSON}, bson_error_ref::Ref{BSONError})
     ccall((:bson_json_reader_read, libbson), Cint,
           (Ptr{Cvoid}, Ptr{Cvoid}, Ref{BSONError}),
           reader_handle, bson_handle, bson_error_ref)
@@ -403,51 +403,51 @@ function mongoc_uri_new_with_error(uri_string::String, bson_error_ref::Ref{BSONE
           uri_string, bson_error_ref)
 end
 
-function mongoc_uri_destroy(uri_handle::Ptr{Cvoid})
+function mongoc_uri_destroy(uri_handle::Union{Ptr{Cvoid}, URI})
     ccall((:mongoc_uri_destroy, libmongoc), Cvoid, (Ptr{Cvoid},), uri_handle)
 end
 
-function mongoc_uri_get_tls(uri_handle::Ptr{Cvoid})
+function mongoc_uri_get_tls(uri_handle::Union{Ptr{Cvoid}, URI})
     ccall((:mongoc_uri_get_tls, libmongoc), Bool, (Ptr{Cvoid},), uri_handle)
 end
 
-function mongoc_uri_get_option_as_utf8(uri_handle::Ptr{Cvoid}, option::String)
+function mongoc_uri_get_option_as_utf8(uri_handle::Union{Ptr{Cvoid}, URI}, option::String)
     ccall((:mongoc_uri_get_option_as_utf8, libmongoc), Ptr{UInt8},
           (Ptr{Cvoid}, Cstring, Ptr{UInt8}),
           uri_handle, option, C_NULL)
 end
 
-function mongoc_uri_set_option_as_utf8(uri_handle::Ptr{Cvoid}, option::String, value::String)
+function mongoc_uri_set_option_as_utf8(uri_handle::Union{Ptr{Cvoid}, URI}, option::String, value::String)
     ccall((:mongoc_uri_set_option_as_utf8, libmongoc), Bool,
           (Ptr{Cvoid}, Cstring, Cstring),
           uri_handle, option, value)
 end
 
-function mongoc_client_new_from_uri(uri_handle::Ptr{Cvoid})
+function mongoc_client_new_from_uri(uri_handle::Union{Ptr{Cvoid}, URI})
     ccall((:mongoc_client_new_from_uri, libmongoc), Ptr{Cvoid}, (Ptr{Cvoid},), uri_handle)
 end
 
-function mongoc_client_destroy(client_handle::Ptr{Cvoid})
+function mongoc_client_destroy(client_handle::Union{Ptr{Cvoid}, Client})
     ccall((:mongoc_client_destroy, libmongoc), Cvoid, (Ptr{Cvoid},), client_handle)
 end
 
-function mongoc_client_set_appname(client_handle::Ptr{Cvoid}, appname::String)
+function mongoc_client_set_appname(client_handle::Union{Ptr{Cvoid}, Client}, appname::String)
     ccall((:mongoc_client_set_appname, libmongoc), Bool, (Ptr{Cvoid}, Cstring), client_handle, appname)
 end
 
-function mongoc_client_get_database(client_handle::Ptr{Cvoid}, db_name::String)
+function mongoc_client_get_database(client_handle::Union{Ptr{Cvoid}, Client}, db_name::String)
     ccall((:mongoc_client_get_database, libmongoc), Ptr{Cvoid},
           (Ptr{Cvoid}, Cstring),
           client_handle, db_name)
 end
 
-function mongoc_client_find_databases_with_opts(client_handle::Ptr{Cvoid}, bson_opts::Ptr{Cvoid})
+function mongoc_client_find_databases_with_opts(client_handle::Union{Ptr{Cvoid}, Client}, bson_opts::Union{Ptr{Cvoid}, BSON})
     ccall((:mongoc_client_find_databases_with_opts, libmongoc), Ptr{Cvoid},
           (Ptr{Cvoid}, Ptr{Cvoid}),
           client_handle, bson_opts)
 end
 
-function mongoc_client_start_session(client_handle::Ptr{Cvoid}, session_options_handle::Ptr{Cvoid},
+function mongoc_client_start_session(client_handle::Union{Ptr{Cvoid}, Client}, session_options_handle::Union{Ptr{Cvoid}, SessionOptions},
                                      bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_client_start_session, libmongoc), Ptr{Cvoid},
@@ -455,11 +455,11 @@ function mongoc_client_start_session(client_handle::Ptr{Cvoid}, session_options_
           client_handle, session_options_handle, bson_error_ref)
 end
 
-function mongoc_client_session_destroy(session_handle::Ptr{Cvoid})
+function mongoc_client_session_destroy(session_handle::Union{Ptr{Cvoid}, Session})
     ccall((:mongoc_client_session_destroy, libmongoc), Cvoid, (Ptr{Cvoid},), session_handle)
 end
 
-function mongoc_client_session_append(session_handle::Ptr{Cvoid}, bson_opts::Ptr{Cvoid},
+function mongoc_client_session_append(session_handle::Union{Ptr{Cvoid}, Session}, bson_opts::Union{Ptr{Cvoid}, BSON},
                                       bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_client_session_append, libmongoc), Bool,
@@ -467,7 +467,7 @@ function mongoc_client_session_append(session_handle::Ptr{Cvoid}, bson_opts::Ptr
           session_handle, bson_opts, bson_error_ref)
 end
 
-function mongoc_client_session_start_transaction(session_handle::Ptr{Cvoid},
+function mongoc_client_session_start_transaction(session_handle::Union{Ptr{Cvoid}, Session},
                                                  transaction_options_handle::Ptr{Cvoid},
                                                  bson_error_ref::Ref{BSONError})
 
@@ -476,7 +476,7 @@ function mongoc_client_session_start_transaction(session_handle::Ptr{Cvoid},
           session_handle, transaction_options_handle, bson_error_ref)
 end
 
-function mongoc_client_session_abort_transaction(session_handle::Ptr{Cvoid},
+function mongoc_client_session_abort_transaction(session_handle::Union{Ptr{Cvoid}, Session},
                                                  bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_client_session_abort_transaction, libmongoc), Bool,
@@ -484,7 +484,7 @@ function mongoc_client_session_abort_transaction(session_handle::Ptr{Cvoid},
           session_handle, bson_error_ref)
 end
 
-function mongoc_client_session_commit_transaction(session_handle::Ptr{Cvoid}, bson_reply::Ptr{Cvoid},
+function mongoc_client_session_commit_transaction(session_handle::Union{Ptr{Cvoid}, Session}, bson_reply::Union{Ptr{Cvoid}, BSON},
                                                   bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_client_session_commit_transaction, libmongoc), Bool,
@@ -492,31 +492,31 @@ function mongoc_client_session_commit_transaction(session_handle::Ptr{Cvoid}, bs
           session_handle, bson_reply, bson_error_ref)
 end
 
-function mongoc_client_session_in_transaction(session_handle::Ptr{Cvoid})
+function mongoc_client_session_in_transaction(session_handle::Union{Ptr{Cvoid}, Session})
     ccall((:mongoc_client_session_in_transaction, libmongoc), Bool, (Ptr{Cvoid},), session_handle)
 end
 
-function mongoc_client_pool_new(uri_handle::Ptr{Cvoid})
+function mongoc_client_pool_new(uri_handle::Union{Ptr{Cvoid}, URI})
     ccall((:mongoc_client_pool_new, libmongoc), Ptr{Cvoid}, (Ptr{Cvoid},), uri_handle)
 end
 
-function mongoc_client_pool_destroy(client_pool_handle::Ptr{Cvoid})
+function mongoc_client_pool_destroy(client_pool_handle::Union{Ptr{Cvoid}, ClientPool})
     ccall((:mongoc_client_pool_destroy, libmongoc), Cvoid, (Ptr{Cvoid},), client_pool_handle)
 end
 
-function mongoc_client_pool_pop(client_pool_handle::Ptr{Cvoid})
+function mongoc_client_pool_pop(client_pool_handle::Union{Ptr{Cvoid}, ClientPool})
     ccall((:mongoc_client_pool_pop, libmongoc), Ptr{Cvoid}, (Ptr{Cvoid},), client_pool_handle)
 end
 
-function mongoc_client_pool_try_pop(client_pool_handle::Ptr{Cvoid})
+function mongoc_client_pool_try_pop(client_pool_handle::Union{Ptr{Cvoid}, ClientPool})
     ccall((:mongoc_client_pool_try_pop, libmongoc), Ptr{Cvoid}, (Ptr{Cvoid},), client_pool_handle)
 end
 
-function mongoc_client_pool_push(client_pool_handle::Ptr{Cvoid}, client_handle::Ptr{Cvoid})
+function mongoc_client_pool_push(client_pool_handle::Union{Ptr{Cvoid}, ClientPool}, client_handle::Union{Ptr{Cvoid}, Client})
     ccall((:mongoc_client_pool_push, libmongoc), Cvoid, (Ptr{Cvoid}, Ptr{Cvoid}), client_pool_handle, client_handle)
 end
 
-function mongoc_client_pool_max_size(client_pool_handle::Ptr{Cvoid}, max_pool_size::UInt32)
+function mongoc_client_pool_max_size(client_pool_handle::Union{Ptr{Cvoid}, ClientPool}, max_pool_size::UInt32)
     ccall((:mongoc_client_pool_max_size, libmongoc), Cvoid, (Ptr{Cvoid}, UInt32), client_pool_handle, max_pool_size)
 end
 
@@ -524,17 +524,17 @@ function mongoc_session_opts_new()
     ccall((:mongoc_session_opts_new, libmongoc), Ptr{Cvoid}, ())
 end
 
-function mongoc_session_opts_destroy(session_options_handle::Ptr{Cvoid})
+function mongoc_session_opts_destroy(session_options_handle::Union{Ptr{Cvoid}, SessionOptions})
     ccall((:mongoc_session_opts_destroy, libmongoc), Cvoid, (Ptr{Cvoid},), session_options_handle)
 end
 
-function mongoc_session_opts_get_causal_consistency(session_options_handle::Ptr{Cvoid})
+function mongoc_session_opts_get_causal_consistency(session_options_handle::Union{Ptr{Cvoid}, SessionOptions})
     ccall((:mongoc_session_opts_get_causal_consistency, libmongoc), Bool,
           (Ptr{Cvoid},),
           session_options_handle)
 end
 
-function mongoc_session_opts_set_causal_consistency(session_options_handle::Ptr{Cvoid},
+function mongoc_session_opts_set_causal_consistency(session_options_handle::Union{Ptr{Cvoid}, SessionOptions},
                                                     casual_consistency::Bool)
 
     ccall((:mongoc_session_opts_set_causal_consistency, libmongoc), Cvoid,
@@ -542,24 +542,24 @@ function mongoc_session_opts_set_causal_consistency(session_options_handle::Ptr{
           session_options_handle, casual_consistency)
 end
 
-function mongoc_database_destroy(database_handle::Ptr{Cvoid})
+function mongoc_database_destroy(database_handle::Union{Ptr{Cvoid}, Database})
     ccall((:mongoc_database_destroy, libmongoc), Cvoid, (Ptr{Cvoid},), database_handle)
 end
 
-function mongoc_database_get_collection(database_handle::Ptr{Cvoid}, collection_name::String)
+function mongoc_database_get_collection(database_handle::Union{Ptr{Cvoid}, Database}, collection_name::String)
     ccall((:mongoc_database_get_collection, libmongoc), Ptr{Cvoid},
           (Ptr{Cvoid}, Cstring),
           database_handle, collection_name)
 end
 
-function mongoc_database_find_collections_with_opts(database_handle::Ptr{Cvoid}, bson_opts::Ptr{Cvoid})
+function mongoc_database_find_collections_with_opts(database_handle::Union{Ptr{Cvoid}, Database}, bson_opts::Union{Ptr{Cvoid}, BSON})
     ccall((:mongoc_database_find_collections_with_opts, libmongoc), Ptr{Cvoid},
           (Ptr{Cvoid}, Ptr{Cvoid}),
           database_handle, bson_opts)
 end
 
-function mongoc_database_command_simple(database_handle::Ptr{Cvoid}, bson_command::Ptr{Cvoid},
-                                        read_prefs::Ptr{Cvoid}, bson_reply::Ptr{Cvoid},
+function mongoc_database_command_simple(database_handle::Union{Ptr{Cvoid}, Database}, bson_command::Union{Ptr{Cvoid}, BSON},
+                                        read_prefs::Ptr{Cvoid}, bson_reply::Union{Ptr{Cvoid}, BSON},
                                         bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_database_command_simple, libmongoc), Bool,
@@ -567,26 +567,26 @@ function mongoc_database_command_simple(database_handle::Ptr{Cvoid}, bson_comman
           database_handle, bson_command, read_prefs, bson_reply, bson_error_ref)
 end
 
-function mongoc_database_write_command_with_opts(database_handle::Ptr{Cvoid}, bson_command::Ptr{Cvoid},
-                                                 bson_opts_handle::Ptr{Cvoid},
-                                                 bson_reply_ref::Ref{Cvoid}, bson_error_ref::Ref{BSONError})
+function mongoc_database_write_command_with_opts(database_handle::Union{Ptr{Cvoid}, Database}, bson_command::Union{Ptr{Cvoid}, BSON},
+                                                 bson_opts_handle::Union{Ptr{Cvoid}, BSON},
+                                                 bson_reply::Union{Ptr{Cvoid}, BSON}, bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_database_write_command_with_opts, libmongoc), Bool,
-          (Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ref{Cvoid}, Ref{BSONError}),
-           database_handle, bson_command, bson_opts_handle, bson_reply_ref, bson_error_ref)
+          (Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ref{BSONError}),
+           database_handle, bson_command, bson_opts_handle, bson_reply, bson_error_ref)
 end
 
-function mongoc_database_read_command_with_opts(database_handle::Ptr{Cvoid}, bson_command::Ptr{Cvoid},
-                                                 read_prefs_handle::Ptr{Cvoid}, bson_opts_handle::Ptr{Cvoid},
-                                                 bson_reply_ref::Ref{Cvoid}, bson_error_ref::Ref{BSONError})
+function mongoc_database_read_command_with_opts(database_handle::Union{Ptr{Cvoid}, Database}, bson_command::Union{Ptr{Cvoid}, BSON},
+                                                 read_prefs_handle::Ptr{Cvoid}, bson_opts_handle::Union{Ptr{Cvoid}, BSON},
+                                                 bson_reply::Union{Ptr{Cvoid}, BSON}, bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_database_read_command_with_opts, libmongoc), Bool,
-          (Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ref{Cvoid}, Ref{BSONError}),
-           database_handle, bson_command, read_prefs_handle, bson_opts_handle, bson_reply_ref, bson_error_ref)
+          (Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ref{BSONError}),
+           database_handle, bson_command, read_prefs_handle, bson_opts_handle, bson_reply, bson_error_ref)
 end
 
-function mongoc_database_add_user(database_handle::Ptr{Cvoid}, username::String, password::String,
-                                  bson_roles::Ptr{Cvoid}, bson_custom_data::Ptr{Cvoid},
+function mongoc_database_add_user(database_handle::Union{Ptr{Cvoid}, Database}, username::String, password::String,
+                                  bson_roles::Union{Ptr{Cvoid}, BSON}, bson_custom_data::Union{Ptr{Cvoid}, BSON},
                                   bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_database_add_user, libmongoc), Bool,
@@ -594,7 +594,7 @@ function mongoc_database_add_user(database_handle::Ptr{Cvoid}, username::String,
           database_handle, username, password, bson_roles, bson_custom_data, bson_error_ref)
 end
 
-function mongoc_database_remove_user(database_handle::Ptr{Cvoid}, username::String,
+function mongoc_database_remove_user(database_handle::Union{Ptr{Cvoid}, Database}, username::String,
                                      bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_database_remove_user, libmongoc), Bool,
@@ -602,8 +602,8 @@ function mongoc_database_remove_user(database_handle::Ptr{Cvoid}, username::Stri
           database_handle, username, bson_error_ref)
 end
 
-function mongoc_database_drop_with_opts(database_handle::Ptr{Cvoid},
-        opts_handle::Ptr{Cvoid}, bson_error_ref::Ref{BSONError})
+function mongoc_database_drop_with_opts(database_handle::Union{Ptr{Cvoid}, Database},
+        opts_handle::Union{Ptr{Cvoid}, BSON}, bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_database_drop_with_opts, libmongoc),
           Bool,
@@ -612,8 +612,8 @@ function mongoc_database_drop_with_opts(database_handle::Ptr{Cvoid},
         )
 end
 
-function mongoc_collection_command_simple(collection_handle::Ptr{Cvoid}, bson_command::Ptr{Cvoid},
-                                          read_prefs::Ptr{Cvoid}, bson_reply::Ptr{Cvoid},
+function mongoc_collection_command_simple(collection_handle::Union{Ptr{Cvoid}, Collection}, bson_command::Union{Ptr{Cvoid}, BSON},
+                                          read_prefs::Ptr{Cvoid}, bson_reply::Union{Ptr{Cvoid}, BSON},
                                           bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_collection_command_simple, libmongoc), Bool,
@@ -621,21 +621,21 @@ function mongoc_collection_command_simple(collection_handle::Ptr{Cvoid}, bson_co
           collection_handle, bson_command, read_prefs, bson_reply, bson_error_ref)
 end
 
-function mongoc_collection_read_command_with_opts(collection_handle::Ptr{Cvoid}, bson_command::Ptr{Cvoid},
-                                                    read_prefs::Ptr{Cvoid}, bson_opts_handle::Ptr{Cvoid},
-                                                    bson_reply::Ptr{Cvoid}, bson_error_ref::Ref{BSONError})
+function mongoc_collection_read_command_with_opts(collection_handle::Union{Ptr{Cvoid}, Collection}, bson_command::Union{Ptr{Cvoid}, BSON},
+                                                    read_prefs::Ptr{Cvoid}, bson_opts_handle::Union{Ptr{Cvoid}, BSON},
+                                                    bson_reply::Union{Ptr{Cvoid}, BSON}, bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_collection_read_command_with_opts, libmongoc), Bool,
           (Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ref{BSONError}),
            collection_handle, bson_command, read_prefs, bson_opts_handle, bson_reply, bson_error_ref)
 end
 
-function mongoc_collection_destroy(collection_handle::Ptr{Cvoid})
+function mongoc_collection_destroy(collection_handle::Union{Ptr{Cvoid}, Collection})
     ccall((:mongoc_collection_destroy, libmongoc), Cvoid, (Ptr{Cvoid},), collection_handle)
 end
 
-function mongoc_collection_insert_one(collection_handle::Ptr{Cvoid}, bson_document::Ptr{Cvoid},
-                                      bson_options::Ptr{Cvoid}, bson_reply::Ptr{Cvoid},
+function mongoc_collection_insert_one(collection_handle::Union{Ptr{Cvoid}, Collection}, bson_document::Union{Ptr{Cvoid}, BSON},
+                                      bson_options::Union{Ptr{Cvoid}, BSON}, bson_reply::Union{Ptr{Cvoid}, BSON},
                                       bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_collection_insert_one, libmongoc), Bool,
@@ -643,33 +643,33 @@ function mongoc_collection_insert_one(collection_handle::Ptr{Cvoid}, bson_docume
           collection_handle, bson_document, bson_options, bson_reply, bson_error_ref)
 end
 
-function mongoc_collection_find_with_opts(collection_handle::Ptr{Cvoid}, bson_filter::Ptr{Cvoid},
-                                          bson_opts::Ptr{Cvoid}, read_prefs::Ptr{Cvoid})
+function mongoc_collection_find_with_opts(collection_handle::Union{Ptr{Cvoid}, Collection}, bson_filter::Union{Ptr{Cvoid}, BSON},
+                                          bson_opts::Union{Ptr{Cvoid}, BSON}, read_prefs::Ptr{Cvoid})
 
     ccall((:mongoc_collection_find_with_opts, libmongoc), Ptr{Cvoid},
           (Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}),
           collection_handle, bson_filter, bson_opts, read_prefs)
 end
 
-function mongoc_collection_count_documents(collection_handle::Ptr{Cvoid}, bson_filter::Ptr{Cvoid},
-                                           bson_opts::Ptr{Cvoid}, read_prefs::Ptr{Cvoid},
-                                           bson_reply::Ptr{Cvoid}, bson_error_ref::Ref{BSONError})
+function mongoc_collection_count_documents(collection_handle::Union{Ptr{Cvoid}, Collection}, bson_filter::Union{Ptr{Cvoid}, BSON},
+                                           bson_opts::Union{Ptr{Cvoid}, BSON}, read_prefs::Ptr{Cvoid},
+                                           bson_reply::Union{Ptr{Cvoid}, BSON}, bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_collection_count_documents, libmongoc), Int64,
           (Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ref{BSONError}),
           collection_handle, bson_filter, bson_opts, read_prefs, bson_reply, bson_error_ref)
 end
 
-function mongoc_collection_create_bulk_operation_with_opts(collection_handle::Ptr{Cvoid},
-                                                           bson_opts::Ptr{Cvoid})
+function mongoc_collection_create_bulk_operation_with_opts(collection_handle::Union{Ptr{Cvoid}, Collection},
+                                                           bson_opts::Union{Ptr{Cvoid}, BSON})
 
     ccall((:mongoc_collection_create_bulk_operation_with_opts, libmongoc), Ptr{Cvoid},
           (Ptr{Cvoid}, Ptr{Cvoid}),
           collection_handle, bson_opts)
 end
 
-function mongoc_collection_delete_one(collection_handle::Ptr{Cvoid}, bson_selector::Ptr{Cvoid},
-                                      bson_opts::Ptr{Cvoid}, bson_reply::Ptr{Cvoid},
+function mongoc_collection_delete_one(collection_handle::Union{Ptr{Cvoid}, Collection}, bson_selector::Union{Ptr{Cvoid}, BSON},
+                                      bson_opts::Union{Ptr{Cvoid}, BSON}, bson_reply::Union{Ptr{Cvoid}, BSON},
                                       bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_collection_delete_one, libmongoc), Bool,
@@ -677,8 +677,8 @@ function mongoc_collection_delete_one(collection_handle::Ptr{Cvoid}, bson_select
           collection_handle, bson_selector, bson_opts, bson_reply, bson_error_ref)
 end
 
-function mongoc_collection_delete_many(collection_handle::Ptr{Cvoid}, bson_selector::Ptr{Cvoid},
-                                       bson_opts::Ptr{Cvoid}, bson_reply::Ptr{Cvoid},
+function mongoc_collection_delete_many(collection_handle::Union{Ptr{Cvoid}, Collection}, bson_selector::Union{Ptr{Cvoid}, BSON},
+                                       bson_opts::Union{Ptr{Cvoid}, BSON}, bson_reply::Union{Ptr{Cvoid}, BSON},
                                        bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_collection_delete_many, libmongoc), Bool,
@@ -686,35 +686,35 @@ function mongoc_collection_delete_many(collection_handle::Ptr{Cvoid}, bson_selec
           collection_handle, bson_selector, bson_opts, bson_reply, bson_error_ref)
 end
 
-function mongoc_collection_update_one(collection_handle::Ptr{Cvoid}, bson_selector::Ptr{Cvoid},
-                                      bson_update::Ptr{Cvoid}, bson_opts::Ptr{Cvoid},
-                                      bson_reply::Ptr{Cvoid}, bson_error_ref::Ref{BSONError})
+function mongoc_collection_update_one(collection_handle::Union{Ptr{Cvoid}, Collection}, bson_selector::Union{Ptr{Cvoid}, BSON},
+                                      bson_update::Union{Ptr{Cvoid}, BSON}, bson_opts::Union{Ptr{Cvoid}, BSON},
+                                      bson_reply::Union{Ptr{Cvoid}, BSON}, bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_collection_update_one, libmongoc), Bool,
           (Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ref{BSONError}),
           collection_handle, bson_selector, bson_update, bson_opts, bson_reply, bson_error_ref)
 end
 
-function mongoc_collection_update_many(collection_handle::Ptr{Cvoid}, bson_selector::Ptr{Cvoid},
-                                       bson_update::Ptr{Cvoid}, bson_opts::Ptr{Cvoid},
-                                       bson_reply::Ptr{Cvoid}, bson_error_ref::Ref{BSONError})
+function mongoc_collection_update_many(collection_handle::Union{Ptr{Cvoid}, Collection}, bson_selector::Union{Ptr{Cvoid}, BSON},
+                                       bson_update::Union{Ptr{Cvoid}, BSON}, bson_opts::Union{Ptr{Cvoid}, BSON},
+                                       bson_reply::Union{Ptr{Cvoid}, BSON}, bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_collection_update_many, libmongoc), Bool,
           (Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ref{BSONError}),
           collection_handle, bson_selector, bson_update, bson_opts, bson_reply, bson_error_ref)
 end
 
-function mongoc_collection_replace_one(collection_handle::Ptr{Cvoid}, bson_selector::Ptr{Cvoid},
-                                       bson_replacement::Ptr{Cvoid}, bson_opts::Ptr{Cvoid},
-                                       bson_reply::Ptr{Cvoid}, bson_error_ref::Ref{BSONError})
+function mongoc_collection_replace_one(collection_handle::Union{Ptr{Cvoid}, Collection}, bson_selector::Union{Ptr{Cvoid}, BSON},
+                                       bson_replacement::Union{Ptr{Cvoid}, BSON}, bson_opts::Union{Ptr{Cvoid}, BSON},
+                                       bson_reply::Union{Ptr{Cvoid}, BSON}, bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_collection_replace_one, libmongoc), Bool,
           (Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ref{BSONError}),
           collection_handle, bson_selector, bson_replacement, bson_opts, bson_reply, bson_error_ref)
 end
 
-function mongoc_collection_aggregate(collection_handle::Ptr{Cvoid}, flags::QueryFlags,
-                                     bson_pipeline::Ptr{Cvoid}, bson_opts::Ptr{Cvoid},
+function mongoc_collection_aggregate(collection_handle::Union{Ptr{Cvoid}, Collection}, flags::QueryFlags,
+                                     bson_pipeline::Union{Ptr{Cvoid}, BSON}, bson_opts::Union{Ptr{Cvoid}, BSON},
                                      read_prefs::Ptr{Cvoid})
 
     ccall((:mongoc_collection_aggregate, libmongoc), Ptr{Cvoid},
@@ -722,25 +722,25 @@ function mongoc_collection_aggregate(collection_handle::Ptr{Cvoid}, flags::Query
           collection_handle, flags, bson_pipeline, bson_opts, read_prefs)
 end
 
-function mongoc_cursor_destroy(cursor_handle::Ptr{Cvoid})
+function mongoc_cursor_destroy(cursor_handle::Union{Ptr{Cvoid}, Cursor})
     ccall((:mongoc_cursor_destroy, libmongoc), Cvoid, (Ptr{Cvoid},), cursor_handle)
 end
 
-function mongoc_cursor_next(cursor_handle::Ptr{Cvoid}, bson_document_ref::Ref{Ptr{Cvoid}})
+function mongoc_cursor_next(cursor_handle::Union{Ptr{Cvoid}, Cursor}, bson_document_ref::Ref{Ptr{Cvoid}})
     ccall((:mongoc_cursor_next, libmongoc), Bool,
           (Ptr{Cvoid}, Ref{Ptr{Cvoid}}),
           cursor_handle, bson_document_ref)
 end
 
-function mongoc_cursor_set_limit(cursor_handle::Ptr{Cvoid}, limit::Int)
+function mongoc_cursor_set_limit(cursor_handle::Union{Ptr{Cvoid}, Cursor}, limit::Int)
     ccall((:mongoc_cursor_set_limit, libmongoc), Bool, (Ptr{Cvoid}, Int64), cursor_handle, limit)
 end
 
-function mongoc_cursor_get_batch_size(cursor_handle::Ptr{Cvoid})
+function mongoc_cursor_get_batch_size(cursor_handle::Union{Ptr{Cvoid}, Cursor})
     ccall((:mongoc_cursor_get_batch_size, libmongoc), UInt32, (Ptr{Cvoid},), cursor_handle)
 end
 
-function mongoc_cursor_set_batch_size(cursor_handle::Ptr{Cvoid}, batch_size::Integer)
+function mongoc_cursor_set_batch_size(cursor_handle::Union{Ptr{Cvoid}, Cursor}, batch_size::Integer)
     ccall(
         (:mongoc_cursor_set_batch_size, libmongoc),
         Cvoid,
@@ -749,19 +749,19 @@ function mongoc_cursor_set_batch_size(cursor_handle::Ptr{Cvoid}, batch_size::Int
     )
 end
 
-function mongoc_cursor_error(cursor_handle::Ptr{Cvoid}, bson_error_ref::Ref{BSONError})
+function mongoc_cursor_error(cursor_handle::Union{Ptr{Cvoid}, Cursor}, bson_error_ref::Ref{BSONError})
     ccall((:mongoc_cursor_error, libmongoc), Bool,
           (Ptr{Cvoid}, Ref{BSONError}),
           cursor_handle, bson_error_ref)
 end
 
-function mongoc_bulk_operation_destroy(bulk_operation_handle::Ptr{Cvoid})
+function mongoc_bulk_operation_destroy(bulk_operation_handle::Union{Ptr{Cvoid}, BulkOperation})
     ccall((:mongoc_bulk_operation_destroy, libmongoc), Cvoid, (Ptr{Cvoid},), bulk_operation_handle)
 end
 
-function mongoc_bulk_operation_insert_with_opts(bulk_operation_handle::Ptr{Cvoid},
-                                                bson_document::Ptr{Cvoid},
-                                                bson_options::Ptr{Cvoid},
+function mongoc_bulk_operation_insert_with_opts(bulk_operation_handle::Union{Ptr{Cvoid}, BulkOperation},
+                                                bson_document::Union{Ptr{Cvoid}, BSON},
+                                                bson_options::Union{Ptr{Cvoid}, BSON},
                                                 bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_bulk_operation_insert_with_opts, libmongoc), Bool,
@@ -769,10 +769,10 @@ function mongoc_bulk_operation_insert_with_opts(bulk_operation_handle::Ptr{Cvoid
           bulk_operation_handle, bson_document, bson_options, bson_error_ref)
 end
 
-function mongoc_bulk_operation_replace_one_with_opts(bulk_operation_handle::Ptr{Cvoid},
-                                                     bson_selector::Ptr{Cvoid},
-                                                     bson_replacement::Ptr{Cvoid},
-                                                     bson_options::Ptr{Cvoid},
+function mongoc_bulk_operation_replace_one_with_opts(bulk_operation_handle::Union{Ptr{Cvoid}, BulkOperation},
+                                                     bson_selector::Union{Ptr{Cvoid}, BSON},
+                                                     bson_replacement::Union{Ptr{Cvoid}, BSON},
+                                                     bson_options::Union{Ptr{Cvoid}, BSON},
                                                      bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_bulk_operation_replace_one_with_opts, libmongoc), Bool,
@@ -781,10 +781,10 @@ function mongoc_bulk_operation_replace_one_with_opts(bulk_operation_handle::Ptr{
 end
 
 function mongoc_bulk_operation_update_one_with_opts(
-    bulk_operation_handle::Ptr{Cvoid},
-    bson_selector::Ptr{Cvoid},
-    bson_document::Ptr{Cvoid},
-    bson_options::Ptr{Cvoid},
+    bulk_operation_handle::Union{Ptr{Cvoid}, BulkOperation},
+    bson_selector::Union{Ptr{Cvoid}, BSON},
+    bson_document::Union{Ptr{Cvoid}, BSON},
+    bson_options::Union{Ptr{Cvoid}, BSON},
     bson_error_ref::Ref{BSONError}
 )
     ccall(
@@ -795,7 +795,7 @@ function mongoc_bulk_operation_update_one_with_opts(
     )
 end
 
-function mongoc_bulk_operation_execute(bulk_operation_handle::Ptr{Cvoid}, bson_reply::Ptr{Cvoid},
+function mongoc_bulk_operation_execute(bulk_operation_handle::Union{Ptr{Cvoid}, BulkOperation}, bson_reply::Union{Ptr{Cvoid}, BSON},
                                        bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_bulk_operation_execute, libmongoc), UInt32,
@@ -803,8 +803,8 @@ function mongoc_bulk_operation_execute(bulk_operation_handle::Ptr{Cvoid}, bson_r
           bulk_operation_handle, bson_reply, bson_error_ref)
 end
 
-function mongoc_collection_drop_with_opts(collection_handle::Ptr{Cvoid},
-                                          bson_opts_handle::Ptr{Cvoid},
+function mongoc_collection_drop_with_opts(collection_handle::Union{Ptr{Cvoid}, Collection},
+                                          bson_opts_handle::Union{Ptr{Cvoid}, BSON},
                                           bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_collection_drop_with_opts, libmongoc), Bool,
@@ -818,15 +818,15 @@ function mongoc_find_and_modify_opts_new()
            ())
 end
 
-function mongoc_find_and_modify_opts_destroy(handle::Ptr{Cvoid})
+function mongoc_find_and_modify_opts_destroy(handle::Union{Ptr{Cvoid}, FindAndModifyOptsBuilder})
     ccall((:mongoc_find_and_modify_opts_destroy, libmongoc),
            Cvoid,
            (Ptr{Cvoid},),
            handle)
 end
 
-function mongoc_find_and_modify_opts_set_update(opts_handle::Ptr{Cvoid},
-                bson_handle::Ptr{Cvoid})
+function mongoc_find_and_modify_opts_set_update(opts_handle::Union{Ptr{Cvoid}, FindAndModifyOptsBuilder},
+                bson_handle::Union{Ptr{Cvoid}, BSON})
 
     ccall((:mongoc_find_and_modify_opts_set_update, libmongoc),
            Bool,
@@ -834,8 +834,8 @@ function mongoc_find_and_modify_opts_set_update(opts_handle::Ptr{Cvoid},
            opts_handle, bson_handle)
 end
 
-function mongoc_find_and_modify_opts_set_sort(opts_handle::Ptr{Cvoid},
-                bson_handle::Ptr{Cvoid})
+function mongoc_find_and_modify_opts_set_sort(opts_handle::Union{Ptr{Cvoid}, FindAndModifyOptsBuilder},
+                bson_handle::Union{Ptr{Cvoid}, BSON})
 
     ccall((:mongoc_find_and_modify_opts_set_sort, libmongoc),
            Bool,
@@ -843,8 +843,8 @@ function mongoc_find_and_modify_opts_set_sort(opts_handle::Ptr{Cvoid},
            opts_handle, bson_handle)
 end
 
-function mongoc_find_and_modify_opts_set_fields(opts_handle::Ptr{Cvoid},
-                                                bson_handle::Ptr{Cvoid})
+function mongoc_find_and_modify_opts_set_fields(opts_handle::Union{Ptr{Cvoid}, FindAndModifyOptsBuilder},
+                                                bson_handle::Union{Ptr{Cvoid}, BSON})
 
     ccall((:mongoc_find_and_modify_opts_set_fields, libmongoc),
            Bool,
@@ -852,7 +852,7 @@ function mongoc_find_and_modify_opts_set_fields(opts_handle::Ptr{Cvoid},
            opts_handle, bson_handle)
 end
 
-function mongoc_find_and_modify_opts_set_flags(opts_handle::Ptr{Cvoid},
+function mongoc_find_and_modify_opts_set_flags(opts_handle::Union{Ptr{Cvoid}, FindAndModifyOptsBuilder},
                                                flags::FindAndModifyFlags)
 
     ccall((:mongoc_find_and_modify_opts_set_flags, libmongoc),
@@ -862,7 +862,7 @@ function mongoc_find_and_modify_opts_set_flags(opts_handle::Ptr{Cvoid},
 end
 
 function mongoc_find_and_modify_opts_set_bypass_document_validation(
-        opts_handle::Ptr{Cvoid}, bypass::Bool)
+        opts_handle::Union{Ptr{Cvoid}, FindAndModifyOptsBuilder}, bypass::Bool)
 
     ccall((:mongoc_find_and_modify_opts_set_bypass_document_validation, libmongoc),
            Bool,
@@ -870,9 +870,9 @@ function mongoc_find_and_modify_opts_set_bypass_document_validation(
            opts_handle, bypass)
 end
 
-function mongoc_collection_find_and_modify_with_opts(collection_handle::Ptr{Cvoid},
-        query_bson_handle::Ptr{Cvoid}, opts_handle::Ptr{Cvoid},
-        result_bson_handle::Ptr{Cvoid}, bson_error_ref::Ref{BSONError})
+function mongoc_collection_find_and_modify_with_opts(collection_handle::Union{Ptr{Cvoid}, Collection},
+        query_bson_handle::Union{Ptr{Cvoid}, BSON}, opts_handle::Union{Ptr{Cvoid}, FindAndModifyOptsBuilder},
+        result_bson_handle::Union{Ptr{Cvoid}, BSON}, bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_collection_find_and_modify_with_opts, libmongoc),
            Bool,
@@ -881,7 +881,7 @@ function mongoc_collection_find_and_modify_with_opts(collection_handle::Ptr{Cvoi
            opts_handle, result_bson_handle, bson_error_ref)
 end
 
-function mongoc_gridfs_bucket_new(database_handle::Ptr{Cvoid}, bson_opts_handle::Ptr{Cvoid},
+function mongoc_gridfs_bucket_new(database_handle::Union{Ptr{Cvoid}, Database}, bson_opts_handle::Union{Ptr{Cvoid}, BSON},
                                   read_prefs::Ptr{Cvoid}, bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_gridfs_bucket_new, libmongoc), Ptr{Cvoid},
@@ -889,19 +889,19 @@ function mongoc_gridfs_bucket_new(database_handle::Ptr{Cvoid}, bson_opts_handle:
           database_handle, bson_opts_handle, read_prefs, bson_error_ref)
 end
 
-function mongoc_gridfs_bucket_destroy(bucket_handle::Ptr{Cvoid})
+function mongoc_gridfs_bucket_destroy(bucket_handle::Union{Ptr{Cvoid}, Bucket})
     ccall((:mongoc_gridfs_bucket_destroy, libmongoc), Cvoid, (Ptr{Cvoid},), bucket_handle)
 end
 
-function mongoc_stream_destroy(stream_handle::Ptr{Cvoid})
+function mongoc_stream_destroy(stream_handle::Union{Ptr{Cvoid}, AbstractMongoStream})
     ccall((:mongoc_stream_destroy, libmongoc), Cvoid, (Ptr{Cvoid},), stream_handle)
 end
 
-function mongoc_stream_flush(stream_handle::Ptr{Cvoid})
+function mongoc_stream_flush(stream_handle::Union{Ptr{Cvoid}, AbstractMongoStream})
     ccall((:mongoc_stream_flush, libmongoc), Cint, (Ptr{Cvoid},), stream_handle)
 end
 
-function mongoc_stream_close(stream_handle::Ptr{Cvoid})
+function mongoc_stream_close(stream_handle::Union{Ptr{Cvoid}, AbstractMongoStream})
     ccall((:mongoc_stream_close, libmongoc), Cint, (Ptr{Cvoid},), stream_handle)
 end
 
@@ -912,8 +912,8 @@ function mongoc_stream_file_new_for_path(path::AbstractString, flags::Integer, m
 end
 
 function mongoc_stream_read(
-        stream_handle::Ptr{Cvoid},
-        buffer_handle::Ptr{UInt8},
+        stream_handle::Union{Ptr{Cvoid}, AbstractMongoStream},
+        buffer_handle::Union{Ptr{UInt8}, AbstractArray{UInt8}},
         count::Integer,
         min_bytes::Integer,
         timeout_msec::Integer)
@@ -924,7 +924,7 @@ function mongoc_stream_read(
 end
 
 function mongoc_stream_write(
-        stream_handle::Ptr{Cvoid},
+        stream_handle::Union{Ptr{Cvoid}, AbstractMongoStream},
         buffer_handle::Ptr{UInt8},
         count::Integer,
         timeout_msec::Integer)
@@ -935,11 +935,11 @@ function mongoc_stream_write(
 end
 
 function mongoc_gridfs_bucket_upload_from_stream_with_id(
-        bucket_handle::Ptr{Cvoid},
-        bson_value_file_id_handle::Ptr{Cvoid},
+        bucket_handle::Union{Ptr{Cvoid}, Bucket},
+        bson_value_file_id_handle::Union{Ptr{Cvoid}, BSONValue},
         filename::AbstractString,
-        source_stream_handle::Ptr{Cvoid},
-        bson_opts_handle::Ptr{Cvoid},
+        source_stream_handle::Union{Ptr{Cvoid}, AbstractMongoStream},
+        bson_opts_handle::Union{Ptr{Cvoid}, BSON},
         bson_error_ref::Ref{BSONError}
     )
 
@@ -950,9 +950,9 @@ function mongoc_gridfs_bucket_upload_from_stream_with_id(
 end
 
 function mongoc_gridfs_bucket_download_to_stream(
-        bucket_handle::Ptr{Cvoid},
-        bson_value_file_id_handle::Ptr{Cvoid},
-        destination_stream_handle::Ptr{Cvoid},
+        bucket_handle::Union{Ptr{Cvoid}, Bucket},
+        bson_value_file_id_handle::Union{Ptr{Cvoid}, BSONValue},
+        destination_stream_handle::Union{Ptr{Cvoid}, AbstractMongoStream},
         bson_error_ref::Ref{BSONError}
     )
 
@@ -962,8 +962,8 @@ function mongoc_gridfs_bucket_download_to_stream(
 end
 
 function mongoc_gridfs_bucket_open_download_stream(
-        bucket_handle::Ptr{Cvoid},
-        bson_value_file_id_handle::Ptr{Cvoid},
+        bucket_handle::Union{Ptr{Cvoid}, Bucket},
+        bson_value_file_id_handle::Union{Ptr{Cvoid}, BSONValue},
         bson_error_ref::Ref{BSONError}
     )
 
@@ -973,10 +973,10 @@ function mongoc_gridfs_bucket_open_download_stream(
 end
 
 function mongoc_gridfs_bucket_open_upload_stream_with_id(
-        bucket_handle::Ptr{Cvoid},
-        bson_value_file_id_handle::Ptr{Cvoid},
+        bucket_handle::Union{Ptr{Cvoid}, Bucket},
+        bson_value_file_id_handle::Union{Ptr{Cvoid}, BSONValue},
         filename::AbstractString,
-        bson_opts_handle::Ptr{Cvoid},
+        bson_opts_handle::Union{Ptr{Cvoid}, BSON},
         bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_gridfs_bucket_open_upload_stream_with_id, libmongoc), Ptr{Cvoid},
@@ -985,15 +985,15 @@ function mongoc_gridfs_bucket_open_upload_stream_with_id(
             bson_opts_handle, bson_error_ref)
 end
 
-function mongoc_gridfs_bucket_abort_upload(stream_handle::Ptr{Cvoid})
+function mongoc_gridfs_bucket_abort_upload(stream_handle::Union{Ptr{Cvoid}, AbstractMongoStream})
     ccall((:mongoc_gridfs_bucket_abort_upload, libmongoc), Bool,
           (Ptr{Cvoid},), stream_handle)
 end
 
 function mongoc_gridfs_bucket_find(
-        bucket_handle::Ptr{Cvoid},
-        bson_filter_handle::Ptr{Cvoid},
-        bson_opts_handle::Ptr{Cvoid})
+        bucket_handle::Union{Ptr{Cvoid}, Bucket},
+        bson_filter_handle::Union{Ptr{Cvoid}, BSON},
+        bson_opts_handle::Union{Ptr{Cvoid}, BSON})
 
     ccall((:mongoc_gridfs_bucket_find, libmongoc), Ptr{Cvoid},
           (Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}),
@@ -1001,8 +1001,8 @@ function mongoc_gridfs_bucket_find(
 end
 
 function mongoc_gridfs_bucket_delete_by_id(
-        bucket_handle::Ptr{Cvoid},
-        bson_value_handle::Ptr{Cvoid},
+        bucket_handle::Union{Ptr{Cvoid}, Bucket},
+        bson_value_handle::Union{Ptr{Cvoid}, BSONValue},
         bson_error_ref::Ref{BSONError})
 
     ccall((:mongoc_gridfs_bucket_delete_by_id, libmongoc), Bool,
@@ -1011,7 +1011,7 @@ function mongoc_gridfs_bucket_delete_by_id(
 end
 
 function mongoc_gridfs_bucket_stream_error(
-        stream_handle::Ptr{Cvoid},
+        stream_handle::Union{Ptr{Cvoid}, AbstractMongoStream},
         bson_error_ref::Ref{BSONError}
     )
 

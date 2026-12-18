@@ -219,9 +219,11 @@ mutable struct BSON <: AbstractDict{String, Any}
     end
 end
 
+Base.unsafe_convert(::Type{Ptr{Cvoid}}, bson::BSON) = bson.handle
+
 function destroy!(bson::BSON)
     if bson.handle != C_NULL
-        bson_destroy(bson.handle)
+        bson_destroy(bson)
         bson.handle = C_NULL
     end
     nothing
@@ -246,12 +248,14 @@ mutable struct BSONValue
     end
 end
 
+Base.unsafe_convert(::Type{Ptr{Cvoid}}, value::BSONValue) = value.handle
+
 # sizeof(bson_value_t): an 8-byte type tag and padding, then a 24-byte union.
 const BSON_VALUE_SIZE = 32
 
 function destroy!(value::BSONValue)
     if value.handle != C_NULL
-        bson_value_destroy(value.handle)
+        bson_value_destroy(value)
         Libc.free(value.handle)
         value.handle = C_NULL
     end
@@ -262,7 +266,7 @@ function Base.deepcopy_internal(x::BSON, stackdict::IdDict)
     if haskey(stackdict, x)
         return stackdict[x]
     end
-    y = BSON(bson_copy(x.handle))
+    y = BSON(bson_copy(x))
     stackdict[x] = y
     return y
 end
@@ -280,11 +284,13 @@ mutable struct BSONReader <: AbstractBSONReader
     end
 end
 
+Base.unsafe_convert(::Type{Ptr{Cvoid}}, reader::BSONReader) = reader.handle
+
 BSONReader(handle::Ptr{Cvoid}) = BSONReader(handle, Vector{UInt8}())
 
 function destroy!(reader::BSONReader)
     if reader.handle != C_NULL
-        bson_reader_destroy(reader.handle)
+        bson_reader_destroy(reader)
         reader.handle = C_NULL
     end
     nothing
@@ -340,9 +346,11 @@ mutable struct BSONWriter
     end
 end
 
+Base.unsafe_convert(::Type{Ptr{Cvoid}}, writer::BSONWriter) = writer.handle
+
 function destroy!(writer::BSONWriter)
     if writer.handle != C_NULL
-        bson_writer_destroy(writer.handle)
+        bson_writer_destroy(writer)
         writer.handle = C_NULL
     end
     nothing
@@ -446,9 +454,9 @@ function as_json(bson::BSON; canonical::Bool=false) :: String
     local bson_cstring::Cstring
 
     if canonical
-        bson_cstring = bson_as_canonical_extended_json(bson.handle)
+        bson_cstring = bson_as_canonical_extended_json(bson)
     else
-        bson_cstring = bson_as_relaxed_extended_json(bson.handle)
+        bson_cstring = bson_as_relaxed_extended_json(bson)
     end
 
     if bson_cstring == C_NULL
@@ -461,19 +469,19 @@ function as_json(bson::BSON; canonical::Bool=false) :: String
     return result
 end
 
-Base.length(document::BSON) = bson_count_keys(document.handle)
+Base.length(document::BSON) = bson_count_keys(document)
 
 #
 # Read values from BSON
 #
 
-has_field(bson::BSON, key::AbstractString) = bson_has_field(bson.handle, key)
+has_field(bson::BSON, key::AbstractString) = bson_has_field(bson, key)
 # An exact key match, like getindex and get. has_field follows dotted paths into embedded documents.
-Base.haskey(bson::BSON, key::AbstractString) = bson_iter_init_find(Ref{BSONIter}(), bson.handle, key)
+Base.haskey(bson::BSON, key::AbstractString) = bson_iter_init_find(Ref{BSONIter}(), bson, key)
 
 function bson_iter_init(document::BSON)
     iter_ref = Ref{BSONIter}()
-    ok = bson_iter_init(iter_ref, document.handle)
+    ok = bson_iter_init(iter_ref, document)
     if !ok
         error("Couldn't create iterator for BSON document.")
     end
@@ -555,7 +563,7 @@ to the specified type, an error will be thrown.
 function get_array(document::BSON, key::AbstractString, ::Type{T}) where T
     GC.@preserve document begin
         iter_ref = Ref{BSONIter}()
-        ok = bson_iter_init_find(iter_ref, document.handle, key)
+        ok = bson_iter_init_find(iter_ref, document, key)
         if !ok
             error("Key $key not found.")
         end
@@ -647,7 +655,7 @@ end
 function Base.getindex(document::BSON, key::AbstractString)
     GC.@preserve document begin
         iter_ref = Ref{BSONIter}()
-        bson_iter_init_find(iter_ref, document.handle, key) || throw(KeyError(key))
+        bson_iter_init_find(iter_ref, document, key) || throw(KeyError(key))
         return get_value(iter_ref)
     end
 end
@@ -655,7 +663,7 @@ end
 function Base.get(document::BSON, key::AbstractString, default::Any)
     GC.@preserve document begin
         iter_ref = Ref{BSONIter}()
-        return bson_iter_init_find(iter_ref, document.handle, key) ? get_value(iter_ref) : default
+        return bson_iter_init_find(iter_ref, document, key) ? get_value(iter_ref) : default
     end
 end
 
@@ -664,7 +672,7 @@ end
 function get_document(document::BSON, key::AbstractString) :: Union{Nothing, BSON}
     GC.@preserve document begin
         iter_ref = Ref{BSONIter}()
-        bson_iter_init_find(iter_ref, document.handle, key) || throw(KeyError(key))
+        bson_iter_init_find(iter_ref, document, key) || throw(KeyError(key))
         bson_iter_type(iter_ref) == BSON_TYPE_NULL && return nothing
         length_ref = Ref{UInt32}()
         data_ref = Ref{Ptr{UInt8}}()
@@ -686,7 +694,7 @@ function get_as_bson_value(document::BSON, key::AbstractString) :: BSONValue
     # strings and binary data in the value point into `document` until they are copied
     GC.@preserve document begin
         iter_ref = Ref{BSONIter}()
-        bson_iter_init_find(iter_ref, document.handle, key) || throw(KeyError(key))
+        bson_iter_init_find(iter_ref, document, key) || throw(KeyError(key))
         return get_as_bson_value(iter_ref)
     end
 end
@@ -703,8 +711,8 @@ get_as_bson_value(iter_ref::Ref{BSONIter}) = GC.@preserve iter_ref BSONValue(bso
 function copy_field!(dst::BSON, dst_key::AbstractString, src::BSON, src_key::AbstractString)
     GC.@preserve src begin
         iter_ref = Ref{BSONIter}()
-        bson_iter_init_find(iter_ref, src.handle, src_key) || return nothing
-        if !bson_append_iter(dst.handle, dst_key, -1, iter_ref)
+        bson_iter_init_find(iter_ref, src, src_key) || return nothing
+        if !bson_append_iter(dst, dst_key, -1, iter_ref)
             error("Couldn't append $dst_key to BSON document.")
         end
     end
@@ -712,7 +720,7 @@ function copy_field!(dst::BSON, dst_key::AbstractString, src::BSON, src_key::Abs
 end
 
 function Base.setindex!(document::BSON, value::BSONObjectId, key::AbstractString)
-    ok = bson_append_oid(document.handle, key, -1, value)
+    ok = bson_append_oid(document, key, -1, value)
     if !ok
         error("Couldn't append oid to BSON document.")
     end
@@ -720,7 +728,7 @@ function Base.setindex!(document::BSON, value::BSONObjectId, key::AbstractString
 end
 
 function Base.setindex!(document::BSON, value::Int64, key::AbstractString)
-    ok = bson_append_int64(document.handle, key, -1, value)
+    ok = bson_append_int64(document, key, -1, value)
     if !ok
         error("Couldn't append Int64 to BSON document.")
     end
@@ -728,7 +736,7 @@ function Base.setindex!(document::BSON, value::Int64, key::AbstractString)
 end
 
 function Base.setindex!(document::BSON, value::Int32, key::AbstractString)
-    ok = bson_append_int32(document.handle, key, -1, value)
+    ok = bson_append_int32(document, key, -1, value)
     if !ok
         error("Couldn't append Int32 to BSON document.")
     end
@@ -737,7 +745,7 @@ end
 
 function Base.setindex!(document::BSON, value::AbstractString, key::AbstractString)
     value = String(value)
-    ok = bson_append_utf8(document.handle, key, -1, value, sizeof(value))
+    ok = bson_append_utf8(document, key, -1, value, sizeof(value))
     if !ok
         error("Couldn't append String to BSON document.")
     end
@@ -745,7 +753,7 @@ function Base.setindex!(document::BSON, value::AbstractString, key::AbstractStri
 end
 
 function Base.setindex!(document::BSON, value::Bool, key::AbstractString)
-    ok = bson_append_bool(document.handle, key, -1, value)
+    ok = bson_append_bool(document, key, -1, value)
     if !ok
         error("Couldn't append Bool to BSON document.")
     end
@@ -753,7 +761,7 @@ function Base.setindex!(document::BSON, value::Bool, key::AbstractString)
 end
 
 function Base.setindex!(document::BSON, value::Float64, key::AbstractString)
-    ok = bson_append_double(document.handle, key, -1, value)
+    ok = bson_append_double(document, key, -1, value)
     if !ok
         error("Couldn't append Float64 to BSON document.")
     end
@@ -761,7 +769,7 @@ function Base.setindex!(document::BSON, value::Float64, key::AbstractString)
 end
 
 function Base.setindex!(document::BSON, value::Dec128, key::AbstractString)
-    ok = bson_append_decimal128(document.handle, key, -1, value)
+    ok = bson_append_decimal128(document, key, -1, value)
     if !ok
         error("Couldn't append Dec128 to BSON document.")
     end
@@ -769,7 +777,7 @@ function Base.setindex!(document::BSON, value::Dec128, key::AbstractString)
 end
 
 function Base.setindex!(document::BSON, value::DateTime, key::AbstractString)
-    ok = bson_append_date_time(document.handle, key, -1, datetime2isodate(value))
+    ok = bson_append_date_time(document, key, -1, datetime2isodate(value))
     if !ok
         error("Couldn't append DateTime to BSON document.")
     end
@@ -777,7 +785,7 @@ function Base.setindex!(document::BSON, value::DateTime, key::AbstractString)
 end
 
 function Base.setindex!(document::BSON, value::BSON, key::AbstractString)
-    ok = bson_append_document(document.handle, key, -1, value.handle)
+    ok = bson_append_document(document, key, -1, value)
     if !ok
         error("Couldn't append Sub-Document BSON to BSON document.")
     end
@@ -788,7 +796,7 @@ Base.setindex!(document::BSON, value::AbstractDict, key::AbstractString) = setin
 
 function Base.setindex!(document::BSON, value::Vector{T}, key::AbstractString) where T
     sub_document = BSON(value)
-    ok = bson_append_array(document.handle, key, -1, sub_document.handle)
+    ok = bson_append_array(document, key, -1, sub_document)
     if !ok
         error("Couldn't append array to BSON document.")
     end
@@ -796,7 +804,7 @@ function Base.setindex!(document::BSON, value::Vector{T}, key::AbstractString) w
 end
 
 function Base.setindex!(document::BSON, value::BSONCode, key::AbstractString)
-    ok = bson_append_code(document.handle, key, -1, value.code)
+    ok = bson_append_code(document, key, -1, value.code)
     if !ok
         error("Couldn't append String to BSON document.")
     end
@@ -808,7 +816,7 @@ function Base.setindex!(document::BSON, value::Date, key::AbstractString)
 end
 
 function Base.setindex!(document::BSON, value::Vector{UInt8}, key::AbstractString)
-  ok = bson_append_binary(document.handle, key, -1, BSON_SUBTYPE_BINARY, value, UInt32(length(value)))
+  ok = bson_append_binary(document, key, -1, BSON_SUBTYPE_BINARY, value, UInt32(length(value)))
   if !ok
       error("Couldn't append array to BSON document.")
   end
@@ -817,7 +825,7 @@ end
 
 function Base.setindex!(document::BSON, value::UUID, key::AbstractString)
     value = [reinterpret(UInt8, [hton(value.value)])...]
-    ok = bson_append_binary(document.handle, key, -1, BSON_SUBTYPE_UUID, value, UInt32(length(value)))
+    ok = bson_append_binary(document, key, -1, BSON_SUBTYPE_UUID, value, UInt32(length(value)))
     if !ok
         error("Couldn't append uuid to BSON document.")
     end
@@ -825,7 +833,7 @@ function Base.setindex!(document::BSON, value::UUID, key::AbstractString)
 end
 
 function Base.setindex!(document::BSON, ::Nothing, key::AbstractString)
-    ok = bson_append_null(document.handle, key, -1)
+    ok = bson_append_null(document, key, -1)
     if !ok
         error("Couldn't append missing value to BSON document.")
     end
@@ -866,9 +874,9 @@ function bson_writer(f::Function, io::IO;
     try
         f(writer)
 
-        @assert bson_writer_get_length(writer.handle) == _get_number_of_bytes_written_to_buffer(writer)
+        @assert bson_writer_get_length(writer) == _get_number_of_bytes_written_to_buffer(writer)
 
-        for byte_index in 1:bson_writer_get_length(writer.handle)
+        for byte_index in 1:bson_writer_get_length(writer)
             write(io, writer.buffer[byte_index])
         end
 
@@ -882,14 +890,14 @@ end
 
 function write_bson(f::Function, writer::BSONWriter)
     bson_handle_ref = Ref{Ptr{Cvoid}}(C_NULL)
-    ok = bson_writer_begin(writer.handle, bson_handle_ref)
+    ok = bson_writer_begin(writer, bson_handle_ref)
     if !ok
         error("Failed to write bson document to IO: there was not enough space in buffer. Increase the buffer initial capacity.")
     end
 
     bson = BSON(bson_handle_ref[], enable_finalizer=false)
     f(bson)
-    bson_writer_end(writer.handle)
+    bson_writer_end(writer)
 end
 
 """
@@ -903,7 +911,7 @@ function write_bson(io::IO, bson::BSON;
 
     bson_writer(io, initial_buffer_capacity=initial_buffer_capacity) do writer
         write_bson(writer) do dest
-            bson_copy_to_noinit(bson.handle, dest.handle)
+            bson_copy_to_noinit(bson, dest)
         end
     end
 
@@ -970,7 +978,7 @@ function write_bson(io::IO, bson_list::Vector{BSON};
     bson_writer(io, initial_buffer_capacity=initial_buffer_capacity) do writer
         for src_bson in bson_list
             write_bson(writer) do dest
-                bson_copy_to_noinit(src_bson.handle, dest.handle)
+                bson_copy_to_noinit(src_bson, dest)
             end
         end
     end
@@ -1011,7 +1019,7 @@ function BSONReader(data::Vector{UInt8})
 
     data_shrinked = data[1:_get_number_of_bytes_written_to_buffer(data)]
 
-    reader_handle = bson_reader_new_from_data(pointer(data_shrinked), length(data_shrinked))
+    reader_handle = bson_reader_new_from_data(data_shrinked, length(data_shrinked))
     if reader_handle == C_NULL
         error("Failed to create a BSONReader.")
     end
@@ -1056,7 +1064,7 @@ Returns `nothing` if reached the end of the stream.
 function read_next_bson(reader::BSONReader) :: Union{Nothing, BSON}
     GC.@preserve reader begin
         reached_eof_ref = Ref(false)
-        bson_handle = bson_reader_read(reader.handle, reached_eof_ref)
+        bson_handle = bson_reader_read(reader, reached_eof_ref)
 
         if bson_handle == C_NULL
             if !reached_eof_ref[]
@@ -1080,9 +1088,11 @@ mutable struct BSONJSONReader <: AbstractBSONReader
     end
 end
 
+Base.unsafe_convert(::Type{Ptr{Cvoid}}, reader::BSONJSONReader) = reader.handle
+
 function destroy!(reader::BSONJSONReader)
     if reader.handle != C_NULL
-        bson_json_reader_destroy(reader.handle)
+        bson_json_reader_destroy(reader)
         reader.handle = C_NULL
     end
     nothing
@@ -1100,10 +1110,10 @@ end
 
 function read_next_bson(reader::BSONJSONReader, buffer::BSON=BSON()) :: Union{Nothing, BSON}
     err_ref = Ref{BSONError}()
-    ok = bson_json_reader_read(reader.handle, buffer.handle, err_ref)
+    ok = bson_json_reader_read(reader, buffer, err_ref)
 
     if ok == 1 # successful and data was read
-        bson_copy_handle = bson_copy(buffer.handle)
+        bson_copy_handle = bson_copy(buffer)
         return BSON(bson_copy_handle)
     elseif ok == 0 # successful and no data was read
         return nothing

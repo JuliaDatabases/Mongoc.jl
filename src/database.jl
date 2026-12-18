@@ -27,7 +27,7 @@ BSON("{ "ok" : 1.0 }")
 function command_simple(database::Database, command::BSON) :: BSON
     reply = BSON()
     err_ref = Ref{BSONError}()
-    ok = mongoc_database_command_simple(database.handle, command.handle, C_NULL, reply.handle,
+    ok = mongoc_database_command_simple(database, command, C_NULL, reply,
         err_ref)
     if !ok
         throw(err_ref[])
@@ -46,11 +46,10 @@ See https://mongoc.org/libmongoc/current/mongoc_database_read_write_command_with
 function write_command(database::Database, command::BSON;
         options::Union{Nothing, BSON}=nothing) :: BSON
 
-    options_handle = options == nothing ? C_NULL : options.handle
     reply = BSON()
     err_ref = Ref{BSONError}()
-    ok = mongoc_database_write_command_with_opts(database.handle, command.handle,
-            options_handle, reply.handle, err_ref)
+    ok = mongoc_database_write_command_with_opts(database, command,
+            something(options, C_NULL), reply, err_ref)
     if !ok
         throw(err_ref[])
     end
@@ -68,11 +67,10 @@ See https://mongoc.org/libmongoc/current/mongoc_database_read_command_with_opts.
 function read_command(database::Database, command::BSON;
         options::Union{Nothing, BSON}=nothing) :: BSON
 
-    options_handle = options == nothing ? C_NULL : options.handle
     reply = BSON()
     err_ref = Ref{BSONError}()
-    ok = mongoc_database_read_command_with_opts(database.handle, command.handle,
-            C_NULL, options_handle, reply.handle, err_ref)
+    ok = mongoc_database_read_command_with_opts(database, command,
+            C_NULL, something(options, C_NULL), reply, err_ref)
     if !ok
         throw(err_ref[])
     end
@@ -91,10 +89,8 @@ function add_user(database::Database, username::String, password::String,
         roles::Union{Nothing, BSON}, custom_data::Union{Nothing, BSON}=nothing)
 
     err_ref = Ref{BSONError}()
-    roles_handle = roles == nothing ? C_NULL : roles.handle
-    custom_data_handle = custom_data == nothing ? C_NULL : custom_data.handle
-    ok = mongoc_database_add_user(database.handle, username, password, roles_handle,
-                                  custom_data_handle, err_ref)
+    ok = mongoc_database_add_user(database, username, password, something(roles, C_NULL),
+                                  something(custom_data, C_NULL), err_ref)
     if !ok
         throw(err_ref[])
     end
@@ -108,7 +104,7 @@ Removes a user from database.
 """
 function remove_user(database::Database, username::String)
     err_ref = Ref{BSONError}()
-    ok = mongoc_database_remove_user(database.handle, username, err_ref)
+    ok = mongoc_database_remove_user(database, username, err_ref)
     if !ok
         throw(err_ref[])
     end
@@ -131,8 +127,7 @@ end
 Queries for collections in a `database`.
 """
 function find_collections(database::Database; options::Union{Nothing, BSON}=nothing) :: Cursor
-    options_handle = options == nothing ? C_NULL : options.handle
-    cursor_handle = mongoc_database_find_collections_with_opts(database.handle, options_handle)
+    cursor_handle = mongoc_database_find_collections_with_opts(database, something(options, C_NULL))
     if cursor_handle == C_NULL
         error("Couldn't execute query.")
     end
@@ -161,8 +156,7 @@ function drop(database::Database;
         options::Union{Nothing, BSON}=nothing)
 
     err_ref = Ref{BSONError}()
-    opts_handle = options == nothing ? C_NULL : options.handle
-    ok = mongoc_database_drop_with_opts(database.handle, opts_handle, err_ref)
+    ok = mongoc_database_drop_with_opts(database, something(options, C_NULL), err_ref)
     if !ok
         throw(err_ref[])
     end

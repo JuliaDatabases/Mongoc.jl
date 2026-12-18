@@ -5,7 +5,7 @@ Base.show(io::IO, coll::Collection) = print(io, "Collection($(coll.database), \"
 function command_simple(collection::Collection, command::BSON) :: BSON
     reply = BSON()
     err_ref = Ref{BSONError}()
-    ok = mongoc_collection_command_simple(collection.handle, command.handle, C_NULL, reply.handle,
+    ok = mongoc_collection_command_simple(collection, command, C_NULL, reply,
         err_ref)
 
     if !ok
@@ -19,9 +19,8 @@ function read_command(collection::Collection, command::BSON;
 
     reply = BSON()
     err_ref = Ref{BSONError}()
-    options_handle = options == nothing ? C_NULL : options.handle
-    ok = mongoc_collection_read_command_with_opts(collection.handle,
-            command.handle, C_NULL, options_handle, reply.handle, err_ref)
+    ok = mongoc_collection_read_command_with_opts(collection,
+            command, C_NULL, something(options, C_NULL), reply, err_ref)
 
     if !ok
         throw(err_ref[])
@@ -52,9 +51,8 @@ function insert_one(collection::Collection, document::BSON;
     document, inserted_oid = _new_id(document)
     reply = BSON()
     err_ref = Ref{BSONError}()
-    options_handle = options == nothing ? C_NULL : options.handle
-    ok = mongoc_collection_insert_one(collection.handle, document.handle, options_handle,
-                                      reply.handle, err_ref)
+    ok = mongoc_collection_insert_one(collection, document, something(options, C_NULL),
+                                      reply, err_ref)
     if !ok
         throw(err_ref[])
     end
@@ -64,9 +62,8 @@ end
 function delete_one(collection::Collection, selector::BSON; options::Union{Nothing, BSON}=nothing)
     reply = BSON()
     err_ref = Ref{BSONError}()
-    options_handle = options == nothing ? C_NULL : options.handle
-    ok = mongoc_collection_delete_one(collection.handle, selector.handle, options_handle,
-                                      reply.handle, err_ref)
+    ok = mongoc_collection_delete_one(collection, selector, something(options, C_NULL),
+                                      reply, err_ref)
     if !ok
         throw(err_ref[])
     end
@@ -76,9 +73,8 @@ end
 function delete_many(collection::Collection, selector::BSON; options::Union{Nothing, BSON}=nothing)
     reply = BSON()
     err_ref = Ref{BSONError}()
-    options_handle = options == nothing ? C_NULL : options.handle
-    ok = mongoc_collection_delete_many(collection.handle, selector.handle, options_handle,
-                                       reply.handle, err_ref)
+    ok = mongoc_collection_delete_many(collection, selector, something(options, C_NULL),
+                                       reply, err_ref)
     if !ok
         throw(err_ref[])
     end
@@ -90,9 +86,8 @@ function update_one(collection::Collection, selector::BSON, update::BSON;
 
     reply = BSON()
     err_ref = Ref{BSONError}()
-    options_handle = options == nothing ? C_NULL : options.handle
-    ok = mongoc_collection_update_one(collection.handle, selector.handle, update.handle,
-                                      options_handle, reply.handle, err_ref)
+    ok = mongoc_collection_update_one(collection, selector, update,
+                                      something(options, C_NULL), reply, err_ref)
     if !ok
         throw(err_ref[])
     end
@@ -104,10 +99,9 @@ function update_many(collection::Collection, selector::BSON, update::BSON;
 
     reply = BSON()
     err_ref = Ref{BSONError}()
-    options_handle = options == nothing ? C_NULL : options.handle
 
-    ok = mongoc_collection_update_many(collection.handle, selector.handle, update.handle,
-        options_handle, reply.handle, err_ref)
+    ok = mongoc_collection_update_many(collection, selector, update,
+        something(options, C_NULL), reply, err_ref)
 
     if !ok
         throw(err_ref[])
@@ -134,9 +128,8 @@ function replace_one(
 
     reply = BSON()
     err_ref = Ref{BSONError}()
-    options_handle = options == nothing ? C_NULL : options.handle
-    ok = mongoc_collection_replace_one(collection.handle, selector.handle, replacement.handle,
-                                       options_handle, reply.handle, err_ref)
+    ok = mongoc_collection_replace_one(collection, selector, replacement,
+                                       something(options, C_NULL), reply, err_ref)
     if !ok
         throw(err_ref[])
     end
@@ -172,9 +165,7 @@ function execute!(bulk_operation::BulkOperation;
         reply_bson = BSON()
         err_ref = Ref{BSONError}()
 
-        bulk_operation_result = GC.@preserve bulk_operation reply_bson begin
-            mongoc_bulk_operation_execute(bulk_operation.handle, reply_bson.handle, err_ref)
-        end
+        bulk_operation_result = mongoc_bulk_operation_execute(bulk_operation, reply_bson, err_ref)
         if reply !== nothing
             reply[] = reply_bson
         end
@@ -192,9 +183,8 @@ function bulk_insert!(bulk_operation::BulkOperation, document::BSON;
         options::Union{Nothing, BSON}=nothing)
 
     err_ref = Ref{BSONError}()
-    options_handle = options == nothing ? C_NULL : options.handle
-    ok = mongoc_bulk_operation_insert_with_opts(bulk_operation.handle, document.handle,
-        options_handle, err_ref)
+    ok = mongoc_bulk_operation_insert_with_opts(bulk_operation, document,
+        something(options, C_NULL), err_ref)
 
     if !ok
         throw(err_ref[])
@@ -206,12 +196,11 @@ function bulk_replace_one!(bulk_operation::BulkOperation, selector::BSON, replac
         options::Union{Nothing, BSON}=nothing)
 
     err_ref = Ref{BSONError}()
-    options_handle = options === nothing ? C_NULL : options.handle
     ok = mongoc_bulk_operation_replace_one_with_opts(
-        bulk_operation.handle,
-        selector.handle,
-        replacement.handle,
-        options_handle,
+        bulk_operation,
+        selector,
+        replacement,
+        something(options, C_NULL),
         err_ref
     )
     if !ok
@@ -225,12 +214,11 @@ function bulk_update_one!(
     options::Union{Nothing, BSON} = nothing
 )
     err_ref = Ref{BSONError}()
-    options_handle = options === nothing ? C_NULL : options.handle
     ok = mongoc_bulk_operation_update_one_with_opts(
-        bulk_operation.handle,
-        selector.handle,
-        document.handle,
-        options_handle,
+        bulk_operation,
+        selector,
+        document,
+        something(options, C_NULL),
         err_ref
     )
     if !ok
@@ -301,9 +289,8 @@ for more information.
 function find(collection::Collection, bson_filter::BSON=BSON();
         options::Union{Nothing, BSON}=nothing) :: Cursor
 
-    options_handle = options == nothing ? C_NULL : options.handle
-    cursor_handle = mongoc_collection_find_with_opts(collection.handle, bson_filter.handle,
-        options_handle, C_NULL)
+    cursor_handle = mongoc_collection_find_with_opts(collection, bson_filter,
+        something(options, C_NULL), C_NULL)
 
     if cursor_handle == C_NULL
         error("Couldn't execute query.")
@@ -331,9 +318,8 @@ function count_documents(collection::Collection, bson_filter::BSON=BSON();
         options::Union{Nothing, BSON}=nothing) :: Int
 
     err_ref = Ref{BSONError}()
-    options_handle = options == nothing ? C_NULL : options.handle
-    len = mongoc_collection_count_documents(collection.handle, bson_filter.handle,
-        options_handle, C_NULL, C_NULL, err_ref)
+    len = mongoc_collection_count_documents(collection, bson_filter,
+        something(options, C_NULL), C_NULL, C_NULL, err_ref)
 
     if len == -1
         throw(err_ref[])
@@ -342,7 +328,7 @@ function count_documents(collection::Collection, bson_filter::BSON=BSON();
 end
 
 function set_limit!(cursor::Cursor, limit::Int)
-    ok = mongoc_cursor_set_limit(cursor.handle, limit)
+    ok = mongoc_cursor_set_limit(cursor, limit)
     if !ok
         error("Couldn't set cursor limit to $limit.")
     end
@@ -418,9 +404,8 @@ function aggregate(collection::Collection, bson_pipeline::BSON;
                    flags::QueryFlags=QUERY_FLAG_NONE,
                    options::Union{Nothing, BSON}=nothing) :: Cursor
 
-    options_handle = options == nothing ? C_NULL : options.handle
-    cursor_handle = mongoc_collection_aggregate(collection.handle, flags,
-                        bson_pipeline.handle, options_handle, C_NULL)
+    cursor_handle = mongoc_collection_aggregate(collection, flags,
+                        bson_pipeline, something(options, C_NULL), C_NULL)
 
     if cursor_handle == C_NULL
         error("Couldn't execute aggregate command.")
@@ -440,9 +425,8 @@ or
 [collection drop](https://mongoc.org/libmongoc/current/mongoc_collection_drop_with_opts.html).
 """
 function drop(collection::Collection, opts::Union{Nothing, BSON}=nothing)
-    opts_handle = opts == nothing ? C_NULL : opts.handle
     err_ref = Ref{BSONError}()
-    ok = mongoc_collection_drop_with_opts(collection.handle, opts_handle, err_ref)
+    ok = mongoc_collection_drop_with_opts(collection, something(opts, C_NULL), err_ref)
 
     if !ok
         throw(err_ref[])
@@ -472,7 +456,7 @@ function Base.setproperty!(builder::FindAndModifyOptsBuilder, opt::Symbol, val::
 end
 
 function set_opt_update!(builder::FindAndModifyOptsBuilder, val::BSON)
-    ok = mongoc_find_and_modify_opts_set_update(builder.handle, val.handle)
+    ok = mongoc_find_and_modify_opts_set_update(builder, val)
     if !ok
         error("Couldn't set option update $val for FindAndModifyOptsBuilder.")
     end
@@ -480,7 +464,7 @@ function set_opt_update!(builder::FindAndModifyOptsBuilder, val::BSON)
 end
 
 function set_opt_sort!(builder::FindAndModifyOptsBuilder, val::BSON)
-    ok = mongoc_find_and_modify_opts_set_sort(builder.handle, val.handle)
+    ok = mongoc_find_and_modify_opts_set_sort(builder, val)
     if !ok
         error("Couldn't set option sort $val for FindAndModifyOptsBuilder.")
     end
@@ -488,7 +472,7 @@ function set_opt_sort!(builder::FindAndModifyOptsBuilder, val::BSON)
 end
 
 function set_opt_fields!(builder::FindAndModifyOptsBuilder, val::BSON)
-    ok = mongoc_find_and_modify_opts_set_fields(builder.handle, val.handle)
+    ok = mongoc_find_and_modify_opts_set_fields(builder, val)
     if !ok
         error("Couldn't set option fields $val for FindAndModifyOptsBuilder.")
     end
@@ -496,7 +480,7 @@ function set_opt_fields!(builder::FindAndModifyOptsBuilder, val::BSON)
 end
 
 function set_opt_flags!(builder::FindAndModifyOptsBuilder, val::FindAndModifyFlags)
-    ok = mongoc_find_and_modify_opts_set_flags(builder.handle, val)
+    ok = mongoc_find_and_modify_opts_set_flags(builder, val)
     if !ok
         error("Couldn't set option flags $val for FindAndModifyOptsBuilder.")
     end
@@ -509,7 +493,7 @@ function Base.setproperty!(builder::FindAndModifyOptsBuilder, opt::Symbol, val::
 end
 
 function set_opt_bypass_document_validation!(builder::FindAndModifyOptsBuilder, bypass::Bool)
-    ok = mongoc_find_and_modify_opts_set_bypass_document_validation(builder.handle, bypass)
+    ok = mongoc_find_and_modify_opts_set_bypass_document_validation(builder, bypass)
     if !ok
         error("Couldn't set option `bypass document validation` for FindAndModifyOptsBuilder.")
     end
@@ -554,9 +538,9 @@ function find_and_modify(collection::Collection, query::BSON;
     err_ref = Ref{BSONError}()
 
     ok = mongoc_collection_find_and_modify_with_opts(
-            collection.handle,
-            query.handle, opts.handle,
-            reply.handle, err_ref)
+            collection,
+            query, opts,
+            reply, err_ref)
 
     if !ok
         throw(err_ref[])
@@ -704,7 +688,7 @@ end
 function _iterate(cursor::Cursor, state::Nothing=nothing)
     GC.@preserve cursor begin
         bson_handle_ref = Ref{Ptr{Cvoid}}()
-        has_next = mongoc_cursor_next(cursor.handle, bson_handle_ref)
+        has_next = mongoc_cursor_next(cursor, bson_handle_ref)
 
         if has_next
             # The bson document is valid only until the next call to mongoc_cursor_next.
@@ -712,7 +696,7 @@ function _iterate(cursor::Cursor, state::Nothing=nothing)
             return deepcopy(BSON(bson_handle_ref[], enable_finalizer=false)), nothing
         else
             err_ref = Ref{BSONError}()
-            if mongoc_cursor_error(cursor.handle, err_ref)
+            if mongoc_cursor_error(cursor, err_ref)
                 throw(err_ref[])
             end
 
