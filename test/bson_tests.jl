@@ -627,4 +627,29 @@ using Distributed
             @test bson["a"] == 1
         end
     end
+
+    @testset "GC safety" begin
+        @testset "BSONIter preserves owning document" begin
+            function make_large_nested_doc()
+                d = Mongoc.BSON()
+                sub = Mongoc.BSON()
+                s = repeat("x", 1000)
+                for i in 1:300
+                    sub["k$i"] = s
+                end
+                d["sub"] = sub
+                return d
+            end
+
+            function check_getindex()
+                for _ in 1:200
+                    res = make_large_nested_doc()["sub"]
+                    length(res) == 300 || return false
+                end
+                return true
+            end
+
+            @test check_getindex()
+        end
+    end
 end

@@ -702,20 +702,22 @@ end
 #
 
 function _iterate(cursor::Cursor, state::Nothing=nothing)
-    bson_handle_ref = Ref{Ptr{Cvoid}}()
-    has_next = mongoc_cursor_next(cursor.handle, bson_handle_ref)
+    GC.@preserve cursor begin
+        bson_handle_ref = Ref{Ptr{Cvoid}}()
+        has_next = mongoc_cursor_next(cursor.handle, bson_handle_ref)
 
-    if has_next
-        # The bson document is valid only until the next call to mongoc_cursor_next.
-        # So we should return a deepcopy.
-        return deepcopy(BSON(bson_handle_ref[], enable_finalizer=false)), nothing
-    else
-        err_ref = Ref{BSONError}()
-        if mongoc_cursor_error(cursor.handle, err_ref)
-            throw(err_ref[])
+        if has_next
+            # The bson document is valid only until the next call to mongoc_cursor_next.
+            # So we should return a deepcopy.
+            return deepcopy(BSON(bson_handle_ref[], enable_finalizer=false)), nothing
+        else
+            err_ref = Ref{BSONError}()
+            if mongoc_cursor_error(cursor.handle, err_ref)
+                throw(err_ref[])
+            end
+
+            return nothing
         end
-
-        return nothing
     end
 end
 

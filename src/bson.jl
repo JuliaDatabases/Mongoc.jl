@@ -518,8 +518,8 @@ Base.IteratorEltype(::Type{BSONIterator{IterateKeys}}) = Base.HasEltype()
 Base.eltype(::Type{BSONIterator{IterateKeys}}) = String
 
 Base.iterate(itr::BSONIterator{M}, state::Nothing = nothing) where M =
-    bson_iter_next(itr.bson_iter_ref) ?
-        (_get(itr.bson_iter_ref, M), state) : nothing
+    GC.@preserve itr (bson_iter_next(itr.bson_iter_ref) ?
+        (_get(itr.bson_iter_ref, M), state) : nothing)
 
 function Base.iterate(doc::BSON,
                       itr::BSONIterator = BSONIterator(doc, IterateKeyValuePairs))
@@ -553,16 +553,18 @@ a type-stable return value. Note that if an array element cannot be converted
 to the specified type, an error will be thrown.
 """
 function get_array(document::BSON, key::AbstractString, ::Type{T}) where T
-    iter_ref = Ref{BSONIter}()
-    ok = bson_iter_init_find(iter_ref, document.handle, key)
-    if !ok
-        error("Key $key not found.")
+    GC.@preserve document begin
+        iter_ref = Ref{BSONIter}()
+        ok = bson_iter_init_find(iter_ref, document.handle, key)
+        if !ok
+            error("Key $key not found.")
+        end
+        bson_type = bson_iter_type(iter_ref)
+        if bson_type != BSON_TYPE_ARRAY
+            error("Not a BSON array!")
+        end
+        return get_array(iter_ref, T)
     end
-    bson_type = bson_iter_type(iter_ref)
-    if bson_type != BSON_TYPE_ARRAY
-        error("Not a BSON array!")
-    end
-    return get_array(iter_ref, T)
 end
 
 function get_array(iter_ref::Ref{BSONIter}, ::Type{T}) where T
@@ -643,27 +645,33 @@ function get_value(iter_ref::Ref{BSONIter})
 end
 
 function Base.getindex(document::BSON, key::AbstractString)
-    iter_ref = Ref{BSONIter}()
-    bson_iter_init_find(iter_ref, document.handle, key) || throw(KeyError(key))
-    return get_value(iter_ref)
+    GC.@preserve document begin
+        iter_ref = Ref{BSONIter}()
+        bson_iter_init_find(iter_ref, document.handle, key) || throw(KeyError(key))
+        return get_value(iter_ref)
+    end
 end
 
 function Base.get(document::BSON, key::AbstractString, default::Any)
-    iter_ref = Ref{BSONIter}()
-    return bson_iter_init_find(iter_ref, document.handle, key) ? get_value(iter_ref) : default
+    GC.@preserve document begin
+        iter_ref = Ref{BSONIter}()
+        return bson_iter_init_find(iter_ref, document.handle, key) ? get_value(iter_ref) : default
+    end
 end
 
 # Returns the embedded document `document[key]` as a `BSON` copy of its bytes, or `nothing`
 # when the value is null. Unlike `getindex`, it keeps field order, duplicate keys, and every type.
 function get_document(document::BSON, key::AbstractString) :: Union{Nothing, BSON}
-    iter_ref = Ref{BSONIter}()
-    bson_iter_init_find(iter_ref, document.handle, key) || throw(KeyError(key))
-    bson_iter_type(iter_ref) == BSON_TYPE_NULL && return nothing
-    length_ref = Ref{UInt32}()
-    data_ref = Ref{Ptr{UInt8}}()
-    bson_iter_document(iter_ref, length_ref, data_ref)
-    data_ref[] == C_NULL && error("Value for key $key is not a document.")
-    return BSON(bson_new_from_data(data_ref[], length_ref[]))
+    GC.@preserve document begin
+        iter_ref = Ref{BSONIter}()
+        bson_iter_init_find(iter_ref, document.handle, key) || throw(KeyError(key))
+        bson_iter_type(iter_ref) == BSON_TYPE_NULL && return nothing
+        length_ref = Ref{UInt32}()
+        data_ref = Ref{Ptr{UInt8}}()
+        bson_iter_document(iter_ref, length_ref, data_ref)
+        data_ref[] == C_NULL && error("Value for key $key is not a document.")
+        return BSON(bson_new_from_data(data_ref[], length_ref[]))
+    end
 end
 
 """
@@ -675,10 +683,12 @@ as a `BSONValue`.
 See also [`Mongoc.BSONValue`](@ref).
 """
 function get_as_bson_value(document::BSON, key::AbstractString) :: BSONValue
-    iter_ref = Ref{BSONIter}()
-    bson_iter_init_find(iter_ref, document.handle, key) || throw(KeyError(key))
     # strings and binary data in the value point into `document` until they are copied
-    return GC.@preserve document get_as_bson_value(iter_ref)
+    GC.@preserve document begin
+        iter_ref = Ref{BSONIter}()
+        bson_iter_init_find(iter_ref, document.handle, key) || throw(KeyError(key))
+        return get_as_bson_value(iter_ref)
+    end
 end
 
 # bson_iter_value points into the iterator, so the iterator must stay alive until the copy.
@@ -691,10 +701,12 @@ get_as_bson_value(iter_ref::Ref{BSONIter}) = GC.@preserve iter_ref BSONValue(bso
 # Appends `src[src_key]` to `dst` as `dst_key`, copying the element's bytes without decoding it.
 # Does nothing when `src` has no `src_key`.
 function copy_field!(dst::BSON, dst_key::AbstractString, src::BSON, src_key::AbstractString)
-    iter_ref = Ref{BSONIter}()
-    bson_iter_init_find(iter_ref, src.handle, src_key) || return nothing
-    if !bson_append_iter(dst.handle, dst_key, -1, iter_ref)
-        error("Couldn't append $dst_key to BSON document.")
+    GC.@preserve src begin
+        iter_ref = Ref{BSONIter}()
+        bson_iter_init_find(iter_ref, src.handle, src_key) || return nothing
+        if !bson_append_iter(dst.handle, dst_key, -1, iter_ref)
+            error("Couldn't append $dst_key to BSON document.")
+        end
     end
     nothing
 end
@@ -1042,18 +1054,20 @@ Reads the next BSON document available in the stream pointed by `reader`.
 Returns `nothing` if reached the end of the stream.
 """
 function read_next_bson(reader::BSONReader) :: Union{Nothing, BSON}
-    reached_eof_ref = Ref(false)
-    bson_handle = bson_reader_read(reader.handle, reached_eof_ref)
+    GC.@preserve reader begin
+        reached_eof_ref = Ref(false)
+        bson_handle = bson_reader_read(reader.handle, reached_eof_ref)
 
-    if bson_handle == C_NULL
-        if !reached_eof_ref[]
-            @warn("Finished reading BSON from stream, but didn't reach stream's eof.")
+        if bson_handle == C_NULL
+            if !reached_eof_ref[]
+                @warn("Finished reading BSON from stream, but didn't reach stream's eof.")
+            end
+            return nothing
         end
-        return nothing
-    end
 
-    bson_copy_handle = bson_copy(bson_handle) # creates a copy with its own lifetime
-    return BSON(bson_copy_handle)
+        bson_copy_handle = bson_copy(bson_handle) # creates a copy with its own lifetime
+        return BSON(bson_copy_handle)
+    end
 end
 
 mutable struct BSONJSONReader <: AbstractBSONReader
