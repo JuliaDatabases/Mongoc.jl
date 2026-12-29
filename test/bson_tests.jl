@@ -480,6 +480,16 @@ using OrderedCollections
         @test !Mongoc.has_field(doc, "c.d")
     end
 
+    @testset "A field named handle does not shadow the native handle" begin
+        src = Mongoc.BSON("handle" => "source", "child" => Mongoc.BSON("x" => 1))
+        dst = Mongoc.BSON("handle" => "destination")
+        @test src.handle == "source"
+        @test Mongoc.get_document(src, "child")["x"] == 1
+        Mongoc.copy_field!(dst, "copy", src, "child")
+        @test dst.handle == "destination"
+        @test dst["copy"]["x"] == 1
+    end
+
     @testset "BSON copy" begin
         @testset "exclude one key" begin
             src = Mongoc.BSON("hey" => "you", "out" => 1)

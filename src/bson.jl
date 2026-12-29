@@ -678,7 +678,7 @@ end
 # when the value is null. Unlike `getindex`, it keeps field order, duplicate keys, and every type.
 function get_document(document::BSON, key::AbstractString) :: Union{Nothing, BSON}
     iter_ref = Ref{BSONIter}()
-    bson_iter_init_find(iter_ref, document.handle, key) || throw(KeyError(key))
+    bson_iter_init_find(iter_ref, handle(document), key) || throw(KeyError(key))
     bson_iter_type(iter_ref) == BSON_TYPE_NULL && return nothing
     length_ref = Ref{UInt32}()
     data_ref = Ref{Ptr{UInt8}}()
@@ -713,8 +713,8 @@ get_as_bson_value(iter_ref::Ref{BSONIter}) = GC.@preserve iter_ref BSONValue(bso
 # Does nothing when `src` has no `src_key`.
 function copy_field!(dst::BSON, dst_key::AbstractString, src::BSON, src_key::AbstractString)
     iter_ref = Ref{BSONIter}()
-    bson_iter_init_find(iter_ref, src.handle, src_key) || return nothing
-    if !bson_append_iter(dst.handle, dst_key, -1, iter_ref)
+    bson_iter_init_find(iter_ref, handle(src), src_key) || return nothing
+    if !bson_append_iter(handle(dst), dst_key, -1, iter_ref)
         error("Couldn't append $dst_key to BSON document.")
     end
     nothing
@@ -1268,7 +1268,8 @@ function Base.setindex!(document::BSON, value, key::Symbol)
         bson_iter_next(new_iter_ref)
 
         # only a failing raw copy can still throw here, and `document` is not modified until the swap
-        result = collapse_duplicates(document, k_str, new_iter_ref)
+        # The iterator borrows its bytes from the scratch document.
+        result = GC.@preserve replacement collapse_duplicates(document, k_str, new_iter_ref)
         swap_handles!(document, result)
         value
     else
@@ -1278,8 +1279,8 @@ end
 
 function Base.getproperty(document::BSON, key::Symbol)
     if key == :handle && !haskey(document, "handle")
-        Base.depwarn("The syntax `document.handle` to access the field `:handle` is deprecated. Please use the new
-        `Mongoc.handle(document)` or `getfield(document, :handle)` instead.", :getproperty)
+        Base.depwarn("The syntax `document.handle` to access the field `:handle` is deprecated. Use " *
+            "`Mongoc.handle(document)` or `getfield(document, :handle)` instead.", :getproperty)
         return getfield(document, :handle)
     end
     document[key]

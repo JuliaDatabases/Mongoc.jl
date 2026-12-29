@@ -1039,6 +1039,8 @@ const DB_NAME = "mongoc"
         @testset "Session" begin
             session = Mongoc.Session(client)
             try
+                # Committing before a transaction starts must surface the driver's error.
+                @test_throws Mongoc.BSONError Mongoc.commit_transaction!(session)
                 db = session[DB_NAME]
                 collection = db["session_collection"]
                 push!(collection, Mongoc.BSON("""{ "try-insert" : 1 }"""))
